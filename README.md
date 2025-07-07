@@ -1,66 +1,48 @@
 # 🤖 Discord Bot - Xiaine
 
-Xiaine es un bot de Discord personalizado para la comunidad, desarrollado con `discord.js`. Incluye utilidades de bienvenida, publicación automática de reglas, notificación de nuevos videos de YouTube y más.
+Xiaine es un bot personalizado para servidores de Discord, desarrollado con `discord.js`. Está diseñado para facilitar la gestión comunitaria con funciones automáticas como mensajes de bienvenida, publicación de reglas y notificaciones de nuevos videos de YouTube.
 
 ---
 
 ## 🚀 Funcionalidades principales
 
-### 👋 Mensaje de bienvenida automático
-Cuando un nuevo usuario se une al servidor, Xiaine envía automáticamente un mensaje de bienvenida en el canal `#👋┃bienvenida`.
+### 👋 Mensaje de bienvenida automático  
+Cada vez que un nuevo usuario se une al servidor, Xiaine envía un mensaje de bienvenida en el canal `#👋┃bienvenida`, saludando y dando la bienvenida de forma personalizada.
 
-> 📁 Ubicación del archivo: `events/guildMemberAdd.js`
-
----
-
-### 📌 Publicación automática de reglas (una sola vez)
-Cuando el bot se inicia, verifica si ya hay un mensaje de reglas. Si no, publica un **embed** rojo con las reglas del servidor y una imagen personalizada.
-
-> 📁 Ubicación del archivo: `utils/sendRules.js`  
-> 📷 Imagen usada: `/image/reglas.jpg`
+> 📁 Archivo responsable: `events/guildMemberAdd.js`
 
 ---
 
-### 🔴 Notificación de nuevo video en YouTube
-El bot revisa cada 5 minutos si hay un nuevo video en el canal de YouTube especificado y lo anuncia automáticamente en un canal de Discord.
+### 📌 Publicación automática de reglas (una sola vez)  
+Al iniciar el bot, verifica si el mensaje de reglas ya está publicado en el canal de reglas. Si no existe, publica un embed con las reglas y una imagen personalizada para el servidor.
 
-> 📁 Ubicación del archivo: `utils/notificarNuevoVideo.js`
+> 📁 Archivo responsable: `utils/sendRules.js`  
+> 🖼️ Imagen usada: `/image/reglas.jpg`
+
+---
+
+### 🔴 Notificación automática de nuevos videos de YouTube  
+Cada 5 minutos, el bot consulta el canal de YouTube configurado y, si detecta un nuevo video, publica un mensaje en Discord notificando a los usuarios.
+
+> 📁 Archivo responsable: `utils/notificarNuevoVideo.js`
 
 ---
 
 ## 🛠 Configuración del entorno
 
-1. Crear un archivo `.env` con el siguiente contenido:
+### 1. Archivo `.env`
+
+Crea un archivo `.env` en la raíz del proyecto con las siguientes variables y reemplaza los valores por los tuyos:
 
 ```env
-TOKEN=tu_token_del_bot
-YOUTUBE_CHANNEL_ID=tu_id_de_canal
-CHANNEL_RULES_ID=ID_del_canal_de_reglas
-CHANNEL_WELCOME_ID=ID_del_canal_de_bienvenida
-CHANNEL_YOUTUBE_ID=ID_del_canal_de_notificaciones
+TOKEN=tu_token_del_bot_de_discord
 
-2. Intalar Dependencias 
+YOUTUBE_CHANNEL_ID=ID_del_canal_de_youtube_a_monitorizar
 
-npm install
+CHANNEL_RULES_ID=ID_del_canal_de_discord_donde_se_publican_las_reglas
 
-3. Estructura del proyecto
+CHANNEL_WELCOME_ID=ID_del_canal_de_discord_para_bienvenida
 
-discord-bot-Xiaine/
-│
-├── events/
-│   ├── guildMemberAdd.js
-│
-├── utils/
-│   ├── sendRules.js
-│   ├── notificarNuevoVideo.js
-│
-├── image/
-│   └── reglas.jpg
-│
-├── .env
-├── index.js
-├── package.json
-└── README.md
+CHANNEL_YOUTUBE_ID=ID_del_canal_de_discord_para_notificaciones_youtube
 
-🧑‍💻 Autor
-Desarrollado por @full710
+### 2
