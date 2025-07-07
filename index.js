@@ -24,7 +24,7 @@ client.once(Events.ClientReady, async readyClient => {
     } catch (err) {
         console.error("Error ejecutando checkNewVideo:", err);
     }
-}, 5 * 1000);
+}, 300 * 1000);
 })
 
 // Eventos bot
