@@ -1,6 +1,7 @@
 const { Client, Events, GatewayIntentBits } = require('discord.js')
 const guildMessajeWelcome = require('./events/guildMessajeWelcome.js')
 const sendRules = require('./utils/sendRules.js')
+const checkNewVideo = require('./utils/youTubeNotification.js')
 require('dotenv').config()
 
 const client = new Client({ 
@@ -16,6 +17,14 @@ const client = new Client({
 client.once(Events.ClientReady, async readyClient => {
     console.log(`Listo, registrado como ${readyClient.user.tag}`)
     await sendRules(readyClient)
+
+    setInterval(async () => {
+    try {
+        await checkNewVideo(readyClient);
+    } catch (err) {
+        console.error("Error ejecutando checkNewVideo:", err);
+    }
+}, 5 * 1000);
 })
 
 // Eventos bot
