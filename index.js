@@ -2,6 +2,11 @@ const { Client, Events, GatewayIntentBits, Collection } = require('discord.js');
 const mongoose = require('mongoose');
 const fs = require('fs');
 require('dotenv').config();
+// Otros eventos y funcionalidades que tenías, por ejemplo:
+
+const guildMessageWelcome = require('./events/guildMessajeWelcome.js');
+const sendRules = require('./utils/sendRules.js');
+const checkNewVideo = require('./utils/youTubeNotification.js');
 
 // Conexión a MongoDB
 mongoose.connect(process.env.MONGODB_URI)
@@ -51,18 +56,10 @@ client.on(Events.InteractionCreate, async interaction => {
 });
 
 // Evento listo
-client.once(Events.ClientReady, () => {
-  console.log(`Bot listo como ${client.user.tag}`);
-});
-
-// Otros eventos y funcionalidades que tenías, por ejemplo:
-
-const guildMessageWelcome = require('./events/guildMessajeWelcome.js');
-const sendRules = require('./utils/sendRules.js');
-const checkNewVideo = require('./utils/youTubeNotification.js');
-
 client.once(Events.ClientReady, async () => {
-  await sendRules(client);
+  console.log(`Bot listo como ${client.user.tag}`);
+
+  await sendRules(client)
   setInterval(async () => {
     try {
       await checkNewVideo(client);
@@ -71,6 +68,30 @@ client.once(Events.ClientReady, async () => {
     }
   }, 300 * 1000);
 });
+
+
+// EVENTO SENDRULES
+client.on(Events.InteractionCreate, async interaction => {
+    if(!interaction.isButton()) return
+
+    if(interaction.customId === 'aceptar_reglas'){
+        const rol = interaction.guild.roles.cache.find(r => r.name === 'Miembro')
+        
+        if (rol && !interaction.member.roles.cache.has(rol.id)){
+            await interaction.member.roles.add(rol)
+    }
+    
+    await interaction.update({
+        components: [],
+    })
+
+    await interaction.followUp({
+        content: '🙌 ¡Gracias por aceptar las reglas! Se te otorgó el rol de **Miembro**.',
+        flags: 64
+    })
+    }
+
+})
 
 client.on(Events.GuildMemberAdd, member => {
   guildMessageWelcome.execute(member);
