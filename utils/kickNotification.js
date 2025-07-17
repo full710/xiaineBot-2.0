@@ -23,7 +23,7 @@ function writeLastStateStream(stateStream){
 async function checkKickStreamAPI(client) {
 
 
-  const username = "zelika";
+  const username = "xiaine";
   try {
     const res = await request(`https://kick.com/api/v2/channels/${username}`, {
       headers: {

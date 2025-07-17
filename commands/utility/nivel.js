@@ -30,7 +30,6 @@ module.exports = {
     const top = await getTopUsers(interaction.guild.id)
     
     const neededXP = user.level * 100;
-    console.log(top);
     
     const datosUsuario = {
       nombre: interaction.user.displayName,
