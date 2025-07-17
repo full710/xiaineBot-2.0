@@ -2,11 +2,12 @@ const { Client, Events, GatewayIntentBits, Collection } = require('discord.js');
 const mongoose = require('mongoose');
 const fs = require('fs');
 require('dotenv').config();
-// Otros eventos y funcionalidades que tenías, por ejemplo:
+
 
 const guildMessageWelcome = require('./events/guildMessajeWelcome.js');
 const sendRules = require('./utils/sendRules.js');
 const checkNewVideo = require('./utils/youTubeNotification.js');
+const checkKickStreamAPI = require('./utils/kickNotification.js');
 
 // Conexión a MongoDB
 mongoose.connect(process.env.MONGODB_URI)
@@ -60,6 +61,8 @@ client.once(Events.ClientReady, async () => {
   console.log(`Bot listo como ${client.user.tag}`);
 
   await sendRules(client)
+  await checkNewVideo(client);
+  await checkKickStreamAPI(client)
   setInterval(async () => {
     try {
       await checkNewVideo(client);
@@ -67,6 +70,13 @@ client.once(Events.ClientReady, async () => {
       console.error('Error ejecutando checkNewVideo:', err);
     }
   }, 300 * 1000);
+  setInterval(async () => {
+    try {
+      await checkKickStreamAPI(client)
+    } catch (error) {
+      console.error('Error ejecutando checkKickStreamApi', err);  
+    }
+  },300 * 1000)
 });
 
 
