@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.js"
   },
   "keywords": [],
   "author": "",
@@ -13,8 +14,11 @@
     "axios": "^1.10.0",
     "canvas": "^3.1.2",
     "cheerio": "^1.1.0",
+    "cloudinary": "^2.7.0",
     "discord.js": "^14.21.0",
     "dotenv": "^17.0.1",
+    "form-data": "^4.0.4",
+    "formdata": "^0.10.4",
     "mongoose": "^8.16.2",
     "undici": "^7.11.0",
     "yt-channel-info": "^3.2.1",

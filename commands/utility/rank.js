@@ -3,8 +3,8 @@ const {
   AttachmentBuilder,
 } = require('discord.js');
 
-const Levels = require('../../models/Levels.js');
-const generateRankCard = require('../../events/generateRankCard.js');
+const Levels = require("../../models/Levels.js");
+const generateRankCard = require('../../events/cards/generateRankCard.js');
 
 async function getTopUsers(guildId, limit = 10) {
   return await Levels.find({ guildId }).sort({ level: -1, xp: -1 }).limit(limit);
@@ -54,5 +54,5 @@ module.exports = {
     });
   },
 
-  getTopUsers,
+  getTopUsers
 };

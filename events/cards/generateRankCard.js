@@ -1,29 +1,29 @@
-const { createCanvas, loadImage } = require("canvas");
-const path = require("path");
+const { createCanvas, loadImage } = require("canvas")
+const path = require("path")
 
 async function generateRankCard(top) {
-  const width = 1536;
-  const height = 1024;
-  const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext("2d");
+  const width = 1536
+  const height = 1024
+  const canvas = createCanvas(width, height)
+  const ctx = canvas.getContext("2d")
 
   // Fondo
-  const fondo = await loadImage(path.join(__dirname, "card-1.png"));
-  ctx.drawImage(fondo, 0, 0, width, height);
+  const fondo = await loadImage(path.join(__dirname, "../../images/card-1.png"))
+  ctx.drawImage(fondo, 0, 0, width, height)
 
   // Configuración
-  const avatarSize = 64;
-  const startY = 100;
+  const avatarSize = 64
+  const startY = 100
 
   for (let index = 0; index < top.length; index++) {
-    const user = top[index];
+    const user = top[index]
 
     // Cargar avatar (debe ser await)
     let avatar;
     try {
       avatar = await loadImage(user.avatarURL);
     } catch {
-      avatar = await loadImage(path.join(__dirname, 'default-avatar.png')); // fallback
+      avatar = await loadImage(path.join(__dirname, 'default-avatar.png'))
     }
 
     const avatarX = 100;

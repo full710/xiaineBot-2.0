@@ -12,7 +12,7 @@ module.exports = {
 
     const canvas = Canvas.createCanvas(900, 450)
     const ctx = canvas.getContext("2d")
-    const imgPath = path.join(__dirname, "../images/imagen_bienvenida.png");
+    const imgPath = path.join(__dirname, "../../images/imagen_bienvenida.png");
     const background = await Canvas.loadImage(imgPath)
     ctx.drawImage(background, 0, 0, canvas.width, canvas.height)
     

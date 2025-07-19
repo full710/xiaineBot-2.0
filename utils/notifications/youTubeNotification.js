@@ -3,7 +3,7 @@ const fs = require("fs");
 const { EmbedBuilder } = require("discord.js");
 require("dotenv").config();
 
-const lastVideoFile = "./lastVideo.json";
+const lastVideoFile = "./data/lastVideo.json";
 
 function readLastVideoId() {
   try {
