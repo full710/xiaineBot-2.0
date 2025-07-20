@@ -86,7 +86,7 @@ module.exports = {
       // Enviar mensaje
       try {
         await channel.send({
-          content: `**Bienvenido/a** <@${member.user.displayName}>|| No te olvides de leer las <#${process.env.CHANNEL_RULES}> 📕┃ para evitar inconvenientes, gracias por unirte y que disfrutes tu estadía 🦎`,
+          content: `**¡Bienvenido/a** ${member.user}! || No te olvides de leer las <#${process.env.CHANNEL_RULES}> 📕 para evitar inconvenientes, gracias por unirte y que disfrutes tu estadía 🦎`,
           files: [attachment],
         });
       } catch (error) {
