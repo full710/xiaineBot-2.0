@@ -155,3 +155,9 @@ client.on("messageCreate", async (...args) => {
 client.login(process.env.TOKEN).catch(err => {
   console.error("❌ Error al iniciar sesión en Discord:", err);
 });
+const express = require('express');
+const app = express();
+const PORT =  3000;
+
+app.get('/', (req, res) => res.send('Bot activo'));
+app.listen(PORT, () => console.log(`Servidor web activo en el puerto ${PORT}`));
