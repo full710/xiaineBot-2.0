@@ -1,7 +1,10 @@
 const { Events, AttachmentBuilder } = require("discord.js")
-const Canvas = require("canvas")
+const { createCanvas, loadImage } = require("canvas")
 const path = require("path")
 require("dotenv").config()
+const cards = require('../../utils/images/imagesURL.js')
+const cardBienvenidaUrl = cards['card-bienvenida']
+
 
 module.exports = {
   async execute(member) {
@@ -10,10 +13,11 @@ module.exports = {
     );
     if (!channel) return
 
-    const canvas = Canvas.createCanvas(900, 450)
+    const canvas = createCanvas(900, 450)
     const ctx = canvas.getContext("2d")
-    const imgPath = path.join(__dirname, "../../images/imagen_bienvenida.png");
-    const background = await Canvas.loadImage(imgPath)
+    // const imgPath = path.join(__dirname, "../../images/imagen_bienvenida.png");
+    // const imgPath = await loadImage(cardBienvenidaUrl)
+    const background = await loadImage(cardBienvenidaUrl)
     ctx.drawImage(background, 0, 0, canvas.width, canvas.height)
     
     const avatarSize = 220
@@ -34,7 +38,7 @@ module.exports = {
     ctx.closePath()
     ctx.clip()
 
-    const avatar = await Canvas.loadImage(
+    const avatar = await loadImage(
       member.user.displayAvatarURL({
         extension: "png",
         size: 256,
@@ -67,7 +71,7 @@ module.exports = {
     });
 
     channel.send({
-      content: `**¡Bienvenido/a ${member.user}** || No te olvides de leer las ⁠<#${process.env.CHANNEL_RULES}>  📕┃ para evitar inconvenientes, gracias por unirte y que disfrutes tu estadía 🦎`,
+      content: ` || No te olvides de leer las ⁠<#${process.env.CHANNEL_RULES}>  📕┃ para evitar inconvenientes, gracias por unirte y que disfrutes tu estadía 🦎`,
       files: [attachment],
     })
   },

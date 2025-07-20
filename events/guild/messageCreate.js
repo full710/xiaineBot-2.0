@@ -8,6 +8,10 @@ const { getTopUsers } = require("../../commands/utility/rank.js");
 
 module.exports = async (message) => {
   if (message.author.bot || !message.guild) return;
+  
+  const rolMiembro = message.guild.roles.cache.find(r => r.name === "Miembro");
+  if (!rolMiembro || !message.member.roles.cache.has(rolMiembro.id)) return;
+
   const xpAdd = Math.floor(Math.random() * 10) + 5;
   const top = await getTopUsers(message.guild.id);
 

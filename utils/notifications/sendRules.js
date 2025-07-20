@@ -7,11 +7,14 @@ const {
 } = require("discord.js");
 require("dotenv").config();
 const path = require("path");
+const cards = require('../images/imagesURL.js');
+const { loadImage } = require("canvas");
+const cardReglasUrl = cards['card-reglas']
+
 
 module.exports = async (client) => {
   const canalReglas = client.channels.cache.get(process.env.CHANNEL_RULES);
-  const imagePath = path.join(__dirname, '../../images/imagen_reglas.jpg')
-  const attachment = new AttachmentBuilder(imagePath);
+  const attachment = new AttachmentBuilder(cardReglasUrl, { name: "imagen_reglas.jpg" });
 
   if (!canalReglas || typeof canalReglas.send !== "function") return;
 

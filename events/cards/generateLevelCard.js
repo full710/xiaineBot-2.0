@@ -5,7 +5,7 @@ const fs = require("fs");
 registerFont(path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf"), {
   family: 'MorrisRoman',
 });
-
+const roles = require('../../utils/roles/rolesPorNivel.js')
 
 async function generateLevelCard(usuario) {
   console.log(

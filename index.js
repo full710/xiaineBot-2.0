@@ -7,7 +7,7 @@ const guildMessageWelcome = require("./events/guild/guildMessajeWelcome.js");
 const sendRules = require("./utils/notifications/sendRules.js");
 const checkNewVideo = require("./utils/notifications/youTubeNotification.js");
 const checkKickStreamAPI = require("./utils/notifications/kickNotification.js");
-
+const Level = require('./models/Levels.js')
 // Conexión a MongoDB
 mongoose
   .connect(process.env.MONGODB_URI)
@@ -94,24 +94,57 @@ client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isButton()) return;
 
   if (interaction.customId === "aceptar_reglas") {
-    const rol = interaction.guild.roles.cache.find((r) => r.name === "Miembro");
+    const member = interaction.member;
+    const guild = interaction.guild;
 
-    if (rol && !interaction.member.roles.cache.has(rol.id)) {
-      await interaction.member.roles.add(rol);
-    }
-    if (interaction.member.roles.cache.has(rol.id)) {
+    const rolMiembro = guild.roles.cache.find((r) => r.name === "Miembro");
+    const rolNivel1 = guild.roles.cache.find((r) => r.name === "FÓSIL");
+
+    // Si ya tiene el rol Miembro, salimos con advertencia
+    if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
       return await interaction.reply({
         content: "⚠️ Ya aceptaste las reglas y tenés el rol **Miembro**.",
-        flags: 64,
+        ephemeral: true,
       });
     }
 
-    // ✅ RESPUESTA PRIVADA AL USUARIO
-    await interaction.reply({
-      content:
-        "🙌 ¡Gracias por aceptar las reglas! Se te otorgó el rol de **Miembro**.",
-      flags: 64,
-    });
+    try {
+      // 1. Asignar roles
+      if (rolMiembro) await member.roles.add(rolMiembro);
+      if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
+        await member.roles.add(rolNivel1);
+      }
+
+      // 2. Registrar en la base de datos si no existe
+      const userExist = await Level.findOne({
+        userId: member.id,
+        guildId: guild.id,
+      });
+
+      if (!userExist) {
+        const newUser = new Level({
+          userId: member.id,
+          guildId: guild.id,
+          level: 1,
+          xp: 1,
+        });
+        await newUser.save();
+      }
+
+      // 3. Confirmación al usuario
+      await interaction.reply({
+        content:
+          "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **Miembro** y **FÓSIL**, y comenzás en el nivel 1 con 1 XP.",
+        ephemeral: true,
+      });
+    } catch (err) {
+      console.error("❌ Error al procesar la aceptación de reglas:", err);
+      await interaction.reply({
+        content:
+          "❌ Hubo un error al asignar los roles o registrarte. Por favor, contactá a un administrador.",
+        ephemeral: true,
+      });
+    }
   }
 });
 

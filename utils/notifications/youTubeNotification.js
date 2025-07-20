@@ -1,24 +1,7 @@
 const ytch = require("yt-channel-info");
-const fs = require("fs");
 const { EmbedBuilder } = require("discord.js");
+const LastVideo = require("../../models/LastVideo.js");
 require("dotenv").config();
-
-const lastVideoFile = "./data/lastVideo.json";
-
-function readLastVideoId() {
-  try {
-    const data = fs.readFileSync(lastVideoFile, "utf8");
-    const json = JSON.parse(data);
-    return json.lastVideoId;
-  } catch (err) {
-    return null;
-  }
-}
-
-function writeLastVideoId(videoId) {
-  const json = { lastVideoId: videoId };
-  fs.writeFileSync(lastVideoFile, JSON.stringify(json, null, 2));
-}
 
 async function checkNewVideo(client) {
   try {
@@ -38,11 +21,24 @@ async function checkNewVideo(client) {
       const latestVideo = videos[0];
       console.log("🆕 Último video ID en API:", latestVideo.videoId);
 
-      let lastVideoId = readLastVideoId();
-      console.log("📝 Último video ID almacenado:", lastVideoId);
+  
+      let doc = await LastVideo.findOne({ guildId: process.env.GUILD_ID });
 
-      if (latestVideo.videoId !== lastVideoId) {
-        writeLastVideoId(latestVideo.videoId);
+      if (!doc) {
+        doc = await LastVideo.create({
+          guildId: process.env.GUILD_ID,
+          lastVideoId: latestVideo.videoId,
+        });
+
+        console.log("📌 No había registro, creado nuevo.");
+        return; 
+      }
+
+      console.log("📝 Último video ID almacenado:", doc.lastVideoId);
+
+      if (latestVideo.videoId !== doc.lastVideoId) {
+        doc.lastVideoId = latestVideo.videoId;
+        await doc.save();
 
         const channel = await client.channels.fetch(process.env.CHANNEL_NOT);
         if (channel) {
@@ -72,12 +68,9 @@ async function checkNewVideo(client) {
             )
             .setImage(latestVideo.videoThumbnails[2].url)
             .setTimestamp()
-            .setFooter({  
-              text: "XiaineBot",
-            });
-            channel.send({ embeds: [embed] });
-        //   console.log(latestVideo)
-          // channel.send(`📢 **Nuevo video publicado:** ${latestVideo.title}\nhttps://www.youtube.com/watch?v=${latestVideo.videoId}`)
+            .setFooter({ text: "XiaineBot" });
+
+          channel.send({ embeds: [embed] });
         } else {
           console.warn("⚠️ Canal no encontrado");
         }
