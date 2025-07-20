@@ -42,16 +42,17 @@ for (const file of commandFiles) {
 
 console.log("Comandos slash registrados:", client.commands.map(cmd => cmd.data.name).join(", "));
 
-// Unificar manejo de interacciones (slash y botones)
+// Manejador unificado de interacciones
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (interaction.isChatInputCommand()) {
       const command = client.commands.get(interaction.commandName);
       if (!command) return;
-      await command.execute(interaction);
-    }
 
-    if (interaction.isButton()) {
+      // Ejecutar comando y manejar posibles errores
+      await command.execute(interaction);
+      // Se asume que cada comando responde por sí solo (si no, habría que agregar chequeos similares)
+    } else if (interaction.isButton()) {
       if (interaction.customId === "aceptar_reglas") {
         const member = interaction.member;
         const guild = interaction.guild;
@@ -60,7 +61,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const rolNivel1 = guild.roles.cache.find(r => r.name === "FÓSIL");
 
         if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
-          return await interaction.reply({
+          return interaction.reply({
             content: "⚠️ Ya aceptaste las reglas y tenés el rol **Miembro**.",
             ephemeral: true,
           });
@@ -82,7 +83,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
           await newUser.save();
         }
 
-        await interaction.reply({
+        return interaction.reply({
           content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **Miembro** y **FÓSIL**, y comenzás en el nivel 1 con 1 XP.",
           ephemeral: true,
         });
@@ -90,16 +91,26 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
   } catch (err) {
     console.error("❌ Error en interactionCreate:", err);
+
+    // Si ya se respondió o se deferió, usar followUp, sino reply
     if (interaction.replied || interaction.deferred) {
-      await interaction.followUp({
-        content: "❌ Ocurrió un error. Contactá a un admin.",
-        ephemeral: true,
-      });
+      try {
+        await interaction.followUp({
+          content: "❌ Ocurrió un error. Contactá a un admin.",
+          ephemeral: true,
+        });
+      } catch (error) {
+        console.error("❌ Error al enviar followUp en catch:", error);
+      }
     } else {
-      await interaction.reply({
-        content: "❌ Ocurrió un error. Contactá a un admin.",
-        ephemeral: true,
-      });
+      try {
+        await interaction.reply({
+          content: "❌ Ocurrió un error. Contactá a un admin.",
+          ephemeral: true,
+        });
+      } catch (error) {
+        console.error("❌ Error al enviar reply en catch:", error);
+      }
     }
   }
 });
@@ -155,6 +166,7 @@ client.on("messageCreate", async (...args) => {
 client.login(process.env.TOKEN).catch(err => {
   console.error("❌ Error al iniciar sesión en Discord:", err);
 });
+
 const express = require('express');
 const app = express();
 const PORT =  3000;
