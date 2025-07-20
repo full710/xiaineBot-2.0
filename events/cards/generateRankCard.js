@@ -2,7 +2,7 @@ const { createCanvas, loadImage, registerFont } = require("canvas");
 const path = require("path");
 const images = require('../../utils/images/imagesURL.js');
 const cardRankUrl = images['card-rank'];
-const roles = require('../../utils/roles/rolesPorNivel.js')
+const roles = require('../../utils/roles/rolesPorNivel.js');
 
 registerFont(path.resolve(__dirname, "../../fonts/RoseKnight.ttf"), {
   family: 'RoseKnight',
@@ -17,70 +17,77 @@ async function generateRankCard(top) {
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
 
-  // Fondo
-  const fondo = await loadImage(cardRankUrl);
-  ctx.drawImage(fondo, 0, 0, width, height);
+  try {
+    // Fondo principal
+    const fondo = await loadImage(cardRankUrl);
+    ctx.drawImage(fondo, 0, 0, width, height);
+  } catch (err) {
+    console.error("❌ Error cargando fondo de rank card:", err);
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, width, height);
+  }
 
   // --- TÍTULO "Top 10" ---
-  ctx.fillStyle =' #ffcc4d'; 
+  ctx.fillStyle = '#ffcc4d';
   ctx.font = "bold 64px RoseKnight";
   ctx.textAlign = "center";
   ctx.fillText("Top 10", width / 2, 80);
 
   // Configuración
   const avatarSize = 64;
-  const startY = 140; // más abajo por el título
+  const startY = 140;
 
   for (let index = 0; index < Math.min(top.length, 10); index++) {
     const user = top[index];
-    const rol = roles.find(r => user.level >= r.nivelMin && user.level <= r.nivelMax);
-    // Cargar avatar (debe ser await)
-    let avatar;
+
     try {
-      avatar = await loadImage(user.avatarURL);
-    } catch {
-      avatar = await loadImage(path.join(__dirname, 'default-avatar.png'));
+      const avatarURL = user.avatarURL;
+      const username = user.username ?? "Usuario";
+      const level = user.level ?? 0;
+      const xp = user.xp ?? 0;
+
+      const rol = roles.find(r => level >= r.nivelMin && level <= r.nivelMax) || { nombre: "Sin rol" };
+
+      let avatar;
+      try {
+        avatar = await loadImage(avatarURL);
+      } catch {
+        avatar = await loadImage(path.join(__dirname, 'default-avatar.png'));
+      }
+
+      const avatarX = 60;
+      const avatarY = startY + index * 90;
+
+      // Avatar circular
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(
+        avatarX + avatarSize / 2,
+        avatarY + avatarSize / 2,
+        avatarSize / 2,
+        0,
+        Math.PI * 2
+      );
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
+      ctx.restore();
+
+      // Texto
+      ctx.fillStyle = '#ffffffd5';
+      ctx.font = "bold 28px 'MorrisRoman'";
+      ctx.textAlign = "left";
+      ctx.fillText(`${index + 1} - ${username}`, 146, avatarY + 25);
+
+      ctx.font = "24px 'MorrisRoman'";
+      ctx.fillText(`Nivel ${level} - XP: ${xp} - ${rol.nombre}`, 146, avatarY + 55);
+
+    } catch (err) {
+      console.error(`⚠️ Error al generar entrada #${index + 1} del ranking:`, err);
     }
-
-    const avatarX = 60;
-    const avatarY = startY + index * 90;
-
-    // Dibujo circular del avatar
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(
-      avatarX + avatarSize / 2,
-      avatarY + avatarSize / 2,
-      avatarSize / 2,
-      0,
-      Math.PI * 2
-    );
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
-    ctx.restore();
-
-    // Texto
-    ctx.fillStyle = '#ffffffd5'
-    ctx.font = "bold 28px 'MorrisRoman'";
-    ctx.textAlign = "left"
-    ctx.fillText(
-      `${index + 1} - ${user.username}`,
-      146,
-      avatarY + 25
-    );
-    ctx.font = "24px 'MorrisRoman'";
-   ctx.textAlign = "left"
-    ctx.fillText(
-      `Nivel ${user.level} - XP: ${user.xp} - ${rol.nombre}`,
-      146,
-      avatarY + 55
-    );
   }
 
   return canvas.toBuffer("image/png");
 }
-
-module.exports = generateRankCard;
 
 module.exports = generateRankCard;

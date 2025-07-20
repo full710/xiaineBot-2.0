@@ -7,7 +7,12 @@ const Levels = require("../../models/Levels.js");
 const generateRankCard = require('../../events/cards/generateRankCard.js');
 
 async function getTopUsers(guildId, limit = 10) {
-  return await Levels.find({ guildId }).sort({ level: -1, xp: -1 }).limit(limit);
+  try {
+    return await Levels.find({ guildId }).sort({ level: -1, xp: -1 }).limit(limit);
+  } catch (err) {
+    console.error("❌ Error obteniendo top usuarios:", err);
+    return [];
+  }
 }
 
 module.exports = {
@@ -16,42 +21,65 @@ module.exports = {
     .setDescription('Muestra el top 10 de usuarios con más nivel'),
 
   async execute(interaction) {
-    const top = await getTopUsers(interaction.guild.id);
-    await interaction.deferReply();
-    if (top.length === 0) {
-      return interaction.editReply('❌ No hay usuarios con nivel todavía.');
+    try {
+      await interaction.deferReply();
+
+      const top = await getTopUsers(interaction.guild.id);
+      if (top.length === 0) {
+        return interaction.editReply('❌ No hay usuarios con nivel todavía.');
+      }
+
+      const topWithNames = await Promise.all(
+        top.map(async (user) => {
+          try {
+            const member = await interaction.guild.members.fetch(user.userId);
+            return {
+              ...user.toObject(),
+              username: member.user.displayName || member.user.username || "Usuario desconocido",
+              avatarURL: member.user.displayAvatarURL({
+                extension: "png",
+                size: 256,
+              }),
+            };
+          } catch {
+            return {
+              ...user.toObject(),
+              username: "Usuario desconocido",
+              avatarURL: null,
+            };
+          }
+        })
+      );
+
+      let imageBuffer;
+      try {
+        imageBuffer = await generateRankCard(topWithNames);
+      } catch (err) {
+        console.error("❌ Error generando imagen de ranking:", err);
+      }
+
+      if (!imageBuffer) {
+        return interaction.editReply('❌ Error generando la imagen del ranking.');
+      }
+
+      const attachment = new AttachmentBuilder(imageBuffer, {
+        name: 'rank.png',
+      });
+
+      return interaction.editReply({
+        content: '🏆 Ranking del servidor:',
+        files: [attachment],
+        ephemeral: false,
+      });
+
+    } catch (err) {
+      console.error("❌ Error ejecutando comando /rank:", err);
+      if (interaction.deferred || interaction.replied) {
+        return interaction.editReply('❌ Ocurrió un error inesperado.');
+      } else {
+        return interaction.reply('❌ Ocurrió un error inesperado.');
+      }
     }
-
-    // Agregamos nombres de usuario para mostrar en la imagen
-    const topWithNames = await Promise.all(
-      top.map(async (user) => {
-
-        const member = await interaction.guild.members.fetch(user.userId).catch(() => null);
-        const username = member?.user.displayName || "Usuario desconocido";
-        const avatarURL = member?.user.displayAvatarURL({
-        extension: "png",
-        size: 256,
-      })
-        return {
-          ...user.toObject(), // Convierte el documento Mongoose en objeto plano
-          username,
-          avatarURL
-        };
-      })
-    );
-
-    // Generar imagen del ranking
-    const imageBuffer = await generateRankCard(topWithNames);
-
-    const attachment = new AttachmentBuilder(imageBuffer, {
-      name: 'rank.png',
-    });
-
-    return interaction.editReply({
-      content: '🏆 Ranking del servidor:',
-      files: [attachment],
-      ephemeral: false,
-    });
   },
 
   getTopUsers

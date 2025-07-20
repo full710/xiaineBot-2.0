@@ -7,10 +7,10 @@ const guildMessageWelcome = require("./events/guild/guildMessajeWelcome.js");
 const sendRules = require("./utils/notifications/sendRules.js");
 const checkNewVideo = require("./utils/notifications/youTubeNotification.js");
 const checkKickStreamAPI = require("./utils/notifications/kickNotification.js");
-const Level = require('./models/Levels.js')
+const Level = require('./models/Levels.js');
+
 // Conexión a MongoDB
-mongoose
-  .connect(process.env.MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log("✅ Conectado a MongoDB"))
   .catch((err) => console.error("❌ Error al conectar a MongoDB", err));
 
@@ -24,10 +24,9 @@ const client = new Client({
   ],
 });
 
-// Inicializar colección comandos
 client.commands = new Collection();
 
-// Cargar comandos slash desde ./commands/utility/
+// Cargar comandos slash
 const commandFiles = fs
   .readdirSync("./commands/utility")
   .filter((file) => file.endsWith(".js"));
@@ -37,122 +36,122 @@ for (const file of commandFiles) {
   if ("data" in command && "execute" in command) {
     client.commands.set(command.data.name, command);
   } else {
-    console.warn(
-      `[ADVERTENCIA] El comando ${file} no tiene 'data' o 'execute'`
-    );
+    console.warn(`[ADVERTENCIA] El comando ${file} no tiene 'data' o 'execute'`);
   }
 }
 
-console.log(
-  "Comandos slash registrados:",
-  client.commands.map((cmd) => cmd.data.name).join(", ")
-);
+console.log("Comandos slash registrados:", client.commands.map(cmd => cmd.data.name).join(", "));
 
-// Manejar comandos slash
+// Unificar manejo de interacciones (slash y botones)
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isChatInputCommand()) return;
-
-  const command = client.commands.get(interaction.commandName);
-  if (!command) return;
-
   try {
-    await command.execute(interaction);
-  } catch (error) {
-    console.error("Error al ejecutar comando:", error);
-    await interaction.reply({
-      content: "❌ Hubo un error al ejecutar este comando.",
-      flags: 64,
-    });
+    if (interaction.isChatInputCommand()) {
+      const command = client.commands.get(interaction.commandName);
+      if (!command) return;
+      await command.execute(interaction);
+    }
+
+    if (interaction.isButton()) {
+      if (interaction.customId === "aceptar_reglas") {
+        const member = interaction.member;
+        const guild = interaction.guild;
+
+        const rolMiembro = guild.roles.cache.find(r => r.name === "Miembro");
+        const rolNivel1 = guild.roles.cache.find(r => r.name === "FÓSIL");
+
+        if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
+          return await interaction.reply({
+            content: "⚠️ Ya aceptaste las reglas y tenés el rol **Miembro**.",
+            ephemeral: true,
+          });
+        }
+
+        if (rolMiembro) await member.roles.add(rolMiembro);
+        if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
+          await member.roles.add(rolNivel1);
+        }
+
+        const userExist = await Level.findOne({ userId: member.id, guildId: guild.id });
+        if (!userExist) {
+          const newUser = new Level({
+            userId: member.id,
+            guildId: guild.id,
+            level: 1,
+            xp: 1,
+          });
+          await newUser.save();
+        }
+
+        await interaction.reply({
+          content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **Miembro** y **FÓSIL**, y comenzás en el nivel 1 con 1 XP.",
+          ephemeral: true,
+        });
+      }
+    }
+  } catch (err) {
+    console.error("❌ Error en interactionCreate:", err);
+    if (interaction.replied || interaction.deferred) {
+      await interaction.followUp({
+        content: "❌ Ocurrió un error. Contactá a un admin.",
+        ephemeral: true,
+      });
+    } else {
+      await interaction.reply({
+        content: "❌ Ocurrió un error. Contactá a un admin.",
+        ephemeral: true,
+      });
+    }
   }
 });
 
-// Evento listo
+// Evento Ready
 client.once(Events.ClientReady, async () => {
-  console.log(`Bot listo como ${client.user.tag}`);
+  console.log(`🟢 Bot listo como ${client.user.tag}`);
 
-  await sendRules(client);
-  await checkNewVideo(client);
-  await checkKickStreamAPI(client);
+  try {
+    await sendRules(client);
+    await checkNewVideo(client);
+    await checkKickStreamAPI(client);
+  } catch (err) {
+    console.error("❌ Error en inicialización de funciones externas:", err);
+  }
+
+  // Intervalos
   setInterval(async () => {
     try {
       await checkNewVideo(client);
     } catch (err) {
-      console.error("Error ejecutando checkNewVideo:", err);
+      console.error("⛔ Error ejecutando checkNewVideo:", err);
     }
   }, 300 * 1000);
+
   setInterval(async () => {
     try {
       await checkKickStreamAPI(client);
-    } catch (error) {
-      console.error("Error ejecutando checkKickStreamApi", err);
+    } catch (err) {
+      console.error("⛔ Error ejecutando checkKickStreamAPI:", err);
     }
   }, 300 * 1000);
 });
 
-// EVENTO SENDRULES
-client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isButton()) return;
-
-  if (interaction.customId === "aceptar_reglas") {
-    const member = interaction.member;
-    const guild = interaction.guild;
-
-    const rolMiembro = guild.roles.cache.find((r) => r.name === "Miembro");
-    const rolNivel1 = guild.roles.cache.find((r) => r.name === "FÓSIL");
-
-    // Si ya tiene el rol Miembro, salimos con advertencia
-    if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
-      return await interaction.reply({
-        content: "⚠️ Ya aceptaste las reglas y tenés el rol **Miembro**.",
-        ephemeral: true,
-      });
-    }
-
-    try {
-      // 1. Asignar roles
-      if (rolMiembro) await member.roles.add(rolMiembro);
-      if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
-        await member.roles.add(rolNivel1);
-      }
-
-      // 2. Registrar en la base de datos si no existe
-      const userExist = await Level.findOne({
-        userId: member.id,
-        guildId: guild.id,
-      });
-
-      if (!userExist) {
-        const newUser = new Level({
-          userId: member.id,
-          guildId: guild.id,
-          level: 1,
-          xp: 1,
-        });
-        await newUser.save();
-      }
-
-      // 3. Confirmación al usuario
-      await interaction.reply({
-        content:
-          "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **Miembro** y **FÓSIL**, y comenzás en el nivel 1 con 1 XP.",
-        ephemeral: true,
-      });
-    } catch (err) {
-      console.error("❌ Error al procesar la aceptación de reglas:", err);
-      await interaction.reply({
-        content:
-          "❌ Hubo un error al asignar los roles o registrarte. Por favor, contactá a un administrador.",
-        ephemeral: true,
-      });
-    }
+// Eventos adicionales
+client.on(Events.GuildMemberAdd, async (member) => {
+  try {
+    await guildMessageWelcome.execute(member);
+  } catch (err) {
+    console.error("❌ Error en guildMessageWelcome:", err);
   }
 });
 
-client.on(Events.GuildMemberAdd, (member) => {
-  guildMessageWelcome.execute(member);
+client.on("messageCreate", async (...args) => {
+  try {
+    await require("./events/guild/messageCreate")(...args);
+  } catch (err) {
+    console.error("❌ Error en messageCreate:", err);
+  }
 });
 
-client.on("messageCreate", require("./events/guild/messageCreate"));
-
-// Login con token
-client.login(process.env.TOKEN);
+// Login
+client.login(process.env.TOKEN).catch(err => {
+  console.error("❌ Error al iniciar sesión en Discord:", err);
+});
