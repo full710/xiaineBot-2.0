@@ -1,16 +1,14 @@
-const Level = require('../models/Levels.js'); // ajusta ruta si hace falta
+const Level = require("../models/Levels.js"); // ajusta ruta si hace falta
 
 async function asignarRolesYBD(guild) {
-  
-  const rolMiGente = guild.roles.cache.find(r => r.name === '🦖 Mi gente');
-  const rolFosil = guild.roles.cache.find(r => r.name === '☠️ Fósil');
+  const rolMiGente = guild.roles.cache.find((r) => r.name === "🦖 Mi gente");
+  const rolFosil = guild.roles.cache.find((r) => r.name === "☠️ Fósil");
 
   if (!rolMiGente || !rolFosil) {
-    console.error('❌ No se encontraron los roles necesarios.');
+    console.error("❌ No se encontraron los roles necesarios.");
     return;
   }
 
-  
   await guild.members.fetch();
 
   const miembros = guild.members.cache;
@@ -19,7 +17,6 @@ async function asignarRolesYBD(guild) {
 
   for (const [id, member] of miembros) {
     try {
-      
       if (!member.roles.cache.has(rolMiGente.id)) {
         await member.roles.add(rolMiGente);
         console.log(`✅ Rol 'Mi gente' asignado a ${member.user.tag}`);
@@ -29,25 +26,35 @@ async function asignarRolesYBD(guild) {
         console.log(`✅ Rol 'Fósil' asignado a ${member.user.tag}`);
       }
 
-      
-      const existe = await Level.findOne({ userId: member.id, guildId: guild.id });
+      const existe = await Level.findOne({
+        userId: member.id,
+        guildId: guild.id,
+      });
       if (!existe) {
         const nuevo = new Level({
           userId: member.id,
           guildId: guild.id,
+          username: member.user.username,
           xp: 1,
           level: 1,
         });
         await nuevo.save();
-        console.log(`💾 Usuario ${member.user.tag} agregado a la base de datos`);
+        console.log(
+          `💾 Usuario ${member.user.tag} agregado a la base de datos`
+        );
+      } else {
+        if (existe.username !== member.user.username) {
+          existe.username = member.user.username;
+          await existe.save();
+          console.log(`🔁 Nombre actualizado para ${member.user.tag}`);
+        }
       }
-
     } catch (error) {
       console.error(`❌ Error con ${member.user.tag}:`, error);
     }
   }
 
-  console.log('✅ Proceso finalizado');
+  console.log("✅ Proceso finalizado");
 }
 
-module.exports = asignarRolesYBD
+module.exports = asignarRolesYBD;
