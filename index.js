@@ -8,6 +8,7 @@ const sendRules = require("./utils/notifications/sendRules.js");
 const checkNewVideo = require("./utils/notifications/youTubeNotification.js");
 const checkKickStreamAPI = require("./utils/notifications/kickNotification.js");
 const Level = require('./models/Levels.js');
+const rolEveryone = require('./script/rolEveryone.js')
 
 // Conexión a MongoDB
 mongoose.connect(process.env.MONGODB_URI)
@@ -57,13 +58,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const member = interaction.member;
         const guild = interaction.guild;
 
-        const rolMiembro = guild.roles.cache.find(r => r.name === "Miembro");
-        const rolNivel1 = guild.roles.cache.find(r => r.name === "FÓSIL");
+        const rolMiembro = guild.roles.cache.find(r => r.name === "🦖 Mi gente");
+        const rolNivel1 = guild.roles.cache.find(r => r.name === "☠️ Fósil");
 
         if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
           return interaction.reply({
-            content: "⚠️ Ya aceptaste las reglas y tenés el rol **Miembro**.",
-            ephemeral: true,
+            content: "⚠️ Ya aceptaste las reglas.",
+            flags: 64,
           });
         }
 
@@ -84,8 +85,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         }
 
         return interaction.reply({
-          content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **Miembro** y **FÓSIL**, y comenzás en el nivel 1 con 1 XP.",
-          ephemeral: true,
+          content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **🦖 Mi genteo** y **☠️ Fósil**, y comenzás en el nivel 1 con 1 XP.",
+          flags:64,
         });
       }
     }
@@ -97,7 +98,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       try {
         await interaction.followUp({
           content: "❌ Ocurrió un error. Contactá a un admin.",
-          ephemeral: true,
+          flags:64,
         });
       } catch (error) {
         console.error("❌ Error al enviar followUp en catch:", error);
@@ -106,7 +107,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       try {
         await interaction.reply({
           content: "❌ Ocurrió un error. Contactá a un admin.",
-          ephemeral: true,
+          flags:64,
         });
       } catch (error) {
         console.error("❌ Error al enviar reply en catch:", error);
@@ -117,9 +118,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
 // Evento Ready
 client.once(Events.ClientReady, async () => {
-  console.log(`🟢 Bot listo como ${client.user.tag}`);
 
   try {
+    const guild = client.guilds.cache.get(process.env.GUILD_ID)
+    if (!guild) {
+      console.error('❌ Guild no encontrado');
+      return;
+    }
+
+    await rolEveryone(guild);
     await sendRules(client);
     await checkNewVideo(client);
     await checkKickStreamAPI(client);

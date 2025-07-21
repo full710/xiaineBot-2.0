@@ -3,7 +3,7 @@ const { EmbedBuilder } = require("discord.js");
 const StreamState = require("../../models/StateStream.js")
 
 async function checkKickStreamAPI(client) {
-  const username = "spreen";
+  const username = "xiaine";
   const guildId = process.env.GUILD_ID; // Asegurate de tener esto en .env
 
   try {

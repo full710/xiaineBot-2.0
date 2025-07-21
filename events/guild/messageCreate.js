@@ -9,7 +9,7 @@ module.exports = async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
 
-    const rolMiembro = message.guild.roles.cache.find(r => r.name === "Miembro");
+    const rolMiembro = message.guild.roles.cache.find(r => r.name === "🦖 Mi gente");
     if (!rolMiembro || !message.member.roles.cache.has(rolMiembro.id)) return;
 
     const xpAdd = Math.floor(Math.random() * 10) + 5;
