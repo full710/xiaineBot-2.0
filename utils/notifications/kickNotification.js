@@ -1,6 +1,6 @@
 const { request } = require("undici");
 const { EmbedBuilder } = require("discord.js");
-const StreamState = require("../../models/StateStream.js")
+const StreamState = require("../../models/StateStream.js");
 
 async function checkKickStreamAPI(client) {
   const username = "xiaine";
@@ -41,7 +41,9 @@ async function checkKickStreamAPI(client) {
         .setTitle(`🔴 EN VIVO: ${data.livestream.session_title}`)
         .setURL(`https://kick.com/${username}`)
         .setImage(data.banner_image?.url || "https://i.imgur.com/Q4Z1H0I.png")
-        .setDescription(`**${data.user.username}** está transmitiendo en vivo. ¡Unite ahora!`)
+        .setDescription(
+          `**${data.user.username}** está transmitiendo en vivo. ¡Unite ahora!`
+        )
         .addFields(
           {
             name: "👁️ Espectadores",
@@ -59,20 +61,26 @@ async function checkKickStreamAPI(client) {
             inline: false,
           }
         );
-      await channel.send({ embeds: [embed] });
-
+      await channel.send({
+        content: "@everyone",
+        embeds: [embed],
+      });
     } else {
       const embedOff = new EmbedBuilder()
         .setColor("#808080")
         .setTitle("⚫ El canal está OFFLINE")
         .setURL(`https://kick.com/${username}`)
         .setImage(data.banner_image?.url || "https://i.imgur.com/Q4Z1H0I.png")
-        .setDescription(`**${data.user.username}** no está transmitiendo en este momento.`)
+        .setDescription(
+          `**${data.user.username}** no está transmitiendo en este momento.`
+        )
         .addFields(
           {
             name: "📅 Último stream",
             value: data.last_streamed_at
-              ? `<t:${Math.floor(new Date(data.last_streamed_at).getTime() / 1000)}:R>`
+              ? `<t:${Math.floor(
+                  new Date(data.last_streamed_at).getTime() / 1000
+                )}:R>`
               : "Sin información",
             inline: true,
           },
@@ -84,7 +92,6 @@ async function checkKickStreamAPI(client) {
         );
       await channel.send({ embeds: [embedOff] });
     }
-
   } catch (error) {
     console.error("❌ Error al consultar Kick API:", error.message);
   }
