@@ -70,7 +70,7 @@ async function checkNewVideo(client) {
             .setTimestamp()
             .setFooter({ text: "XiaineBot" });
 
-          channel.send({ embeds: [embed] });
+          channel.send({ embeds: [embed], content : '@everyone' });
         } else {
           console.warn("⚠️ Canal no encontrado");
         }
