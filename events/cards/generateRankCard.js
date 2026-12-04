@@ -1,15 +1,11 @@
-const { createCanvas, loadImage, registerFont } = require("canvas");
+const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 const path = require("path");
 const images = require('../../utils/images/imagesURL.js');
 const cardRankUrl = images['card-rank'];
 const roles = require('../../utils/roles/rolesPorNivel.js');
 
-registerFont(path.resolve(__dirname, "../../fonts/RoseKnight.ttf"), {
-  family: 'RoseKnight',
-});
-registerFont(path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf"), {
-  family: 'MorrisRoman',
-});
+GlobalFonts.registerFromPath(path.resolve(__dirname, "../../fonts/RoseKnight.ttf"), 'RoseKnight');
+GlobalFonts.registerFromPath(path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf"), 'MorrisRoman');
 
 async function generateRankCard(top) {
   const width = 540;

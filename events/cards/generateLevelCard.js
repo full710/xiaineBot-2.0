@@ -1,10 +1,9 @@
-const { createCanvas, loadImage, registerFont } = require("canvas");
+const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 const path = require("path");
 const axios = require("axios");
 const fs = require("fs");
 
-const fontPath = path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf");
-registerFont(fontPath, { family: 'MorrisRoman' });
+GlobalFonts.registerFromPath(path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf"), 'MorrisRoman');
 
 async function generateLevelCard(usuario) {
   const width = 480;

@@ -1,5 +1,5 @@
 const { AttachmentBuilder } = require("discord.js");
-const { createCanvas, loadImage } = require("canvas");
+const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const cards = require('../../utils/images/imagesURL.js');
 const ServerConfig = require('../../models/ServerConfig.js');
 
@@ -69,7 +69,7 @@ module.exports = {
       ctx.strokeText(mensaje, textX, textY);
       ctx.fillText(mensaje, textX, textY);
 
-      const attachment = new AttachmentBuilder(canvas.toBuffer(), { name: "bienven.png" });
+      const attachment = new AttachmentBuilder(canvas.toBuffer("image/png"), { name: "bienven.png" });
 
       const rulesRef = rulesChannelId ? `<#${rulesChannelId}>` : 'las reglas';
       try {

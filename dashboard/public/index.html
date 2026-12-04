@@ -314,11 +314,15 @@
     <p class="sub">Panel de administracion</p>
     <div class="login-field">
       <label>Servidor del bot</label>
-      <input class="login-input" type="url" id="login-server" placeholder="http://localhost:3000" autocomplete="off">
+      <input class="login-input" type="url" id="login-server" placeholder="http://localhost:3000" value="http://localhost:3000" autocomplete="off">
     </div>
     <div class="login-field">
-      <label>Clave de acceso</label>
-      <input class="login-input" type="password" id="login-key" placeholder="DASHBOARD_KEY" autocomplete="off">
+      <label>Usuario</label>
+      <input class="login-input" type="text" id="login-user" placeholder="Usuario" value="xiaine" autocomplete="off">
+    </div>
+    <div class="login-field">
+      <label>Contrasena</label>
+      <input class="login-input" type="password" id="login-key" placeholder="Contrasena" value="naomi1717" autocomplete="off">
     </div>
     <div class="login-err" id="login-error"></div>
     <button class="btn btn-primary btn-block" id="login-btn">Ingresar</button>
@@ -612,13 +616,14 @@
 
   // ── Auth ──
   async function login() {
+    const user = $('login-user').value.trim();
     const key = $('login-key').value.trim();
     const server = $('login-server').value.trim().replace(/\/+$/, '');
-    if (!key) { $('login-error').textContent = 'Ingresa la clave de acceso'; return; }
+    if (!user || !key) { $('login-error').textContent = 'Ingresa usuario y contrasena'; return; }
     $('login-btn').disabled = true;
     $('login-error').textContent = '';
     try {
-      api.token = key;
+      api.token = user + ':' + key;
       api.baseUrl = server;
       const authData = await api.get('/auth');
       if (authData.bot?.avatar) {
@@ -629,7 +634,7 @@
         $('login-bot-name').textContent = authData.bot.name;
         $('sidebar-bot-name').textContent = authData.bot.name;
       }
-      sessionStorage.setItem('xb_token', key);
+      sessionStorage.setItem('xb_token', user + ':' + key);
       if (server) sessionStorage.setItem('xb_server', server);
       await initDashboard();
     } catch (e) {
