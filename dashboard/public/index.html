@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XiaineBot Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #111010;
+      --bg: #1A1617;
+      --bg-surface: #221D1E;
+      --bg-elevated: #2C2526;
+      --bg-hover: #332C2D;
+      --border: #362F30;
+      --border-glow: #4D3838;
+      --text: #F2E7D5;
+      --text-sec: #AAA09A;
+      --text-dim: #706662;
+      --accent: #F04438;
+      --accent-h: #F46B62;
+      --accent-soft: rgba(240,68,56,.1);
+      --accent-glow: rgba(240,68,56,.18);
+      --warm: #D9959B;
+      --warm-soft: rgba(217,149,155,.1);
+      --warm-glow: rgba(217,149,155,.2);
+      --green: #3dd68c;
+      --green-soft: rgba(61,214,140,.1);
+      --yellow: #d4842a;
+      --yellow-soft: rgba(212,132,42,.1);
+      --red: #C83232;
+      --red-soft: rgba(200,50,50,.1);
+      --blue: #6BA3D6;
+      --blue-soft: rgba(107,163,214,.1);
+      --pink: #E9B8B5;
+      --pink-soft: rgba(233,184,181,.08);
+      --radius: 8px;
+      --radius-sm: 5px;
+      --radius-lg: 14px;
+      --glow-sm: 0 0 15px rgba(240,68,56,.08);
+      --glow-md: 0 0 30px rgba(240,68,56,.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg-deep); color: var(--text); line-height: 1.5; min-height: 100vh; }
+    input, select, textarea, button { font: inherit; color: inherit; }
+    a { color: var(--accent-h); text-decoration: none; }
+    a:hover { color: var(--warm); }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    /* ── Login ── */
+    .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background: radial-gradient(ellipse at 50% 30%, rgba(240,68,56,.03) 0%, transparent 55%); }
+    .login-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 48px 40px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 24px 80px rgba(0,0,0,.5); position: relative; overflow: hidden; }
+    .login-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent 10%, var(--accent) 50%, transparent 90%); }
+    .login-card::after { content: ''; position: absolute; bottom: 0; right: 0; width: 80px; height: 80px; background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%); pointer-events: none; }
+    .login-logo { width: 80px; height: 80px; margin: 0 auto 20px; border-radius: 50%; overflow: hidden; border: 2px solid var(--border-glow); box-shadow: 0 0 24px rgba(240,68,56,.12); }
+    .login-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; color: var(--text); }
+    .login-card .sub { color: var(--text-dim); font-size: 13px; margin-bottom: 32px; letter-spacing: .03em; }
+    .login-field { margin-bottom: 14px; }
+    .login-field label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-dim); font-weight: 700; margin-bottom: 6px; text-align: left; }
+    .login-input { width: 100%; padding: 11px 14px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; outline: none; transition: border .2s, box-shadow .2s; }
+    .login-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .login-input::placeholder { color: var(--text-dim); }
+    .login-err { color: var(--red); font-size: 13px; min-height: 20px; margin-bottom: 8px; }
+
+    /* ── Buttons ── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 18px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all .15s; position: relative; letter-spacing: .01em; }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(240,68,56,.2); }
+    .btn-primary:hover { background: #d93d32; box-shadow: 0 4px 18px rgba(240,68,56,.3); transform: translateY(-1px); }
+    .btn-warm { background: var(--warm); color: #1A1617; box-shadow: 0 2px 10px rgba(217,149,155,.15); }
+    .btn-warm:hover { box-shadow: 0 4px 18px rgba(217,149,155,.3); transform: translateY(-1px); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-sec); }
+    .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid rgba(200,50,50,.3); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-success { background: transparent; color: var(--green); border: 1px solid rgba(61,214,140,.3); }
+    .btn-success:hover { background: var(--green); color: #fff; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    /* ── Layout ── */
+    .dashboard { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: var(--bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; transition: transform .3s cubic-bezier(.4,0,.2,1); overflow-y: auto; }
+    .sidebar::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: linear-gradient(180deg, var(--accent-soft), var(--border) 20%, var(--border) 80%, var(--accent-soft)); }
+    .sidebar-head { padding: 20px 18px; display: flex; align-items: center; gap: 10px; }
+    .sidebar-head .logo { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 1.5px solid var(--border-glow); }
+    .sidebar-head .logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sidebar-head span { font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+    .server-picker { padding: 10px 18px 12px; }
+    .server-select { width: 100%; padding: 8px 10px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; color: var(--text); outline: none; cursor: pointer; appearance: none; transition: border .2s; }
+    .server-select:focus { border-color: var(--accent); }
+    .server-picker-label { font-size: 9px; text-transform: uppercase; letter-spacing: .12em; color: var(--text-dim); font-weight: 700; margin-bottom: 5px; }
+    .sidebar nav { flex: 1; padding: 4px 0; }
+    .nav-label { padding: 16px 18px 4px; font-size: 9px; text-transform: uppercase; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 18px; color: var(--text-sec); font-size: 13px; font-weight: 500; cursor: pointer; border-left: 2px solid transparent; transition: all .15s; margin: 1px 0; }
+    .nav-item:hover { color: var(--text); background: rgba(242,231,213,.03); }
+    .nav-item.active { color: var(--text); border-left-color: var(--accent); background: linear-gradient(90deg, rgba(240,68,56,.08), transparent 80%); }
+    .nav-icon { width: 18px; text-align: center; font-size: 13px; opacity: .7; }
+    .nav-item.active .nav-icon { opacity: 1; }
+    .sidebar-foot { padding: 14px 18px; }
+    .sidebar-foot::before { content: ''; display: block; height: 1px; margin-bottom: 14px; background: linear-gradient(90deg, var(--accent-soft), var(--border), transparent); }
+    .sidebar-foot button { width: 100%; padding: 7px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-dim); font-size: 12px; cursor: pointer; transition: all .15s; }
+    .sidebar-foot button:hover { border-color: var(--red); color: var(--red); }
+
+    .main { margin-left: 240px; flex: 1; padding: 28px 32px; min-width: 0; }
+    .main-inner { max-width: 1100px; }
+    .page-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); position: relative; }
+    .page-header::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 40px; height: 2px; background: var(--accent); }
+    .page-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; letter-spacing: -.01em; }
+    .page-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; max-width: 600px; }
+
+    .hamburger { display: none; position: fixed; top: 14px; left: 14px; z-index: 60; width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); cursor: pointer; align-items: center; justify-content: center; }
+    .hamburger span { display: block; width: 16px; height: 1.5px; background: var(--text); margin: 3px auto; border-radius: 1px; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 40; backdrop-filter: blur(4px); }
+
+    /* ── A. Metric Cards ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--bg); border: 1px solid rgba(212,132,42,.18); border-radius: var(--radius); padding: 18px 16px; position: relative; box-shadow: 0 0 12px rgba(212,132,42,.08), 0 0 4px rgba(212,132,42,.05); }
+    .stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .1em; font-weight: 700; margin-bottom: 10px; }
+    .stat-value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: var(--text); }
+    .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+    /* ── B. Info Cards ── */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .info-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; position: relative; }
+    .info-card::before { content: ''; position: absolute; top: 12px; left: 0; width: 2px; height: 16px; background: var(--warm); border-radius: 0 2px 2px 0; }
+    .info-card h3 { font-size: 10px; font-weight: 700; margin-bottom: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .1em; padding-left: 2px; }
+    .info-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 5px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot-red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    .dot-gray { background: var(--text-dim); }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-input { flex: 1; min-width: 200px; padding: 9px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; transition: border .2s; }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .search-input::placeholder { color: var(--text-dim); }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 14px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); font-weight: 700; border-bottom: 1px solid var(--border); background: var(--bg-deep); white-space: nowrap; }
+    td { padding: 9px 14px; border-bottom: 1px solid rgba(54,47,48,.5); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-surface); }
+    .td-actions { display: flex; gap: 5px; }
+    .progress-bar { width: 72px; height: 4px; background: var(--bg-deep); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .3s; }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; font-size: 12px; color: var(--text-dim); }
+    .pagination button:disabled { opacity: .3; cursor: default; }
+
+    /* ── Roles ── */
+    .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .role-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s; }
+    .role-card:hover { border-color: var(--border-glow); }
+    .role-banner { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: var(--bg-deep); display: block; }
+    .role-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+    .role-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .role-range { font-size: 12px; color: var(--text-sec); }
+
+    /* ── Notifications ── */
+    .notif-grid { display: grid; gap: 20px; }
+    .notif-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; }
+    .notif-card::before { content: ''; position: absolute; top: 16px; right: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .4; }
+    .notif-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .notif-status { font-size: 12px; color: var(--text-dim); margin-bottom: 14px; }
+    .notif-status strong { color: var(--text-sec); }
+
+    /* Discord embed preview */
+    .discord-preview { background: #2b2d31; border-radius: 4px; padding: 12px 16px; max-width: 520px; font-family: 'gg sans', 'Noto Sans', Helvetica, Arial, sans-serif; }
+    .discord-mention { color: #c9cdfb; background: rgba(88,101,242,.3); padding: 0 2px; border-radius: 3px; font-size: 14px; }
+    .discord-embed { display: flex; border-radius: 4px; overflow: hidden; margin-top: 4px; background: #2b2d31; }
+    .discord-embed-accent { width: 4px; flex-shrink: 0; }
+    .discord-embed-body { padding: 8px 16px 12px 12px; flex: 1; min-width: 0; background: #2b2d31; }
+    .discord-embed-title { font-size: 14px; font-weight: 700; color: #00a8fc; margin-bottom: 4px; word-break: break-word; }
+    .discord-embed-desc { font-size: 14px; color: #dbdee1; line-height: 1.4; margin-bottom: 8px; word-break: break-word; }
+    .discord-embed-fields { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 8px; }
+    .discord-embed-field { flex: 1; min-width: 100px; }
+    .discord-embed-field-name { font-size: 12px; font-weight: 700; color: #dbdee1; margin-bottom: 2px; }
+    .discord-embed-field-val { font-size: 14px; color: #b5bac1; }
+    .discord-embed-img { width: 100%; border-radius: 4px; margin-top: 8px; max-height: 300px; object-fit: cover; }
+    .discord-embed-footer { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: #949ba4; }
+    .discord-embed-footer-sep { width: 3px; height: 3px; border-radius: 50%; background: #949ba4; }
+
+    .notif-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+    @media (max-width: 900px) { .notif-columns { grid-template-columns: 1fr; } }
+    .notif-tpl-form { display: flex; flex-direction: column; gap: 10px; }
+    .notif-tpl-form label { font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+    .notif-tpl-form input { padding: 8px 10px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; transition: border .2s; }
+    .notif-tpl-form input:focus { border-color: var(--accent); }
+    .notif-tpl-hint { font-size: 10px; color: var(--text-dim); margin-top: -4px; }
+
+    /* ── Forms ── */
+    .msg-form { max-width: 560px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 10px; font-weight: 700; color: var(--text-dim); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .08em; }
+    .form-hint { font-size: 11px; color: var(--text-dim); margin-top: 3px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+    .form-select, .form-input { width: 100%; padding: 9px 12px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; transition: border .2s; }
+    .form-select:focus, .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .form-select { appearance: none; cursor: pointer; }
+    .form-textarea { width: 100%; min-height: 120px; padding: 10px 12px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; resize: vertical; transition: border .2s; }
+    .form-textarea:focus { border-color: var(--accent); }
+    .char-count { font-size: 11px; color: var(--text-dim); text-align: right; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* ── E. Config Panels ── */
+    .config-grid { display: grid; gap: 12px; }
+    .config-section { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; }
+    .config-section::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, var(--accent), transparent 40%); opacity: .2; }
+    .config-section h3 { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 14px; text-transform: uppercase; letter-spacing: .1em; }
+    .config-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(54,47,48,.4); font-size: 13px; gap: 12px; flex-wrap: wrap; }
+    .config-row:last-child { border-bottom: none; }
+    .config-key { color: var(--text-sec); font-weight: 500; white-space: nowrap; font-size: 13px; }
+    .config-val { font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace; font-size: 12px; color: var(--warm); word-break: break-all; text-align: right; }
+
+    /* ── Modal ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px); }
+    .modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 500px; overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+    .modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); z-index: 1; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .modal-head h3 { font-size: 15px; font-weight: 700; }
+    .modal-close { width: 28px; height: 28px; border-radius: var(--radius-sm); background: transparent; border: none; color: var(--text-dim); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .modal-close:hover { background: var(--bg-surface); color: var(--text); }
+    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+    .modal-body .form-group label { text-transform: none; font-size: 13px; letter-spacing: 0; }
+    .modal-body input[type="number"], .modal-body input[type="text"], .modal-body input[type="url"], .modal-body input[type="datetime-local"] { width: 100%; padding: 9px 12px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; }
+    .modal-body input:focus, .modal-body select:focus, .modal-body textarea:focus { border-color: var(--accent); }
+    .modal-body input[readonly] { color: var(--text-dim); cursor: default; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 20px 16px; flex-shrink: 0; }
+
+    /* ── Toast ── */
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .toast { padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; pointer-events: auto; animation: toastIn .25s ease; min-width: 200px; border: 1px solid transparent; }
+    .toast-success { background: var(--bg); color: var(--green); border-color: rgba(61,214,140,.3); }
+    .toast-error { background: var(--bg); color: var(--red); border-color: rgba(200,50,50,.3); }
+    .toast-info { background: var(--bg); color: var(--blue); border-color: rgba(107,163,214,.3); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .loading { display: flex; align-items: center; justify-content: center; padding: 48px; color: var(--text-dim); font-size: 13px; }
+
+    /* ── C. Chart Cards ── */
+    .chart-container { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; margin-bottom: 12px; }
+    .chart-container h3 { font-size: 10px; font-weight: 700; color: var(--text-dim); margin-bottom: 12px; text-transform: uppercase; letter-spacing: .1em; }
+    .chart-container canvas { max-height: 280px; }
+
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chip { padding: 5px 14px; border-radius: 3px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text-dim); transition: all .15s; }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip:hover:not(.active) { border-color: var(--text-dim); color: var(--text-sec); }
+
+    /* ── C. Stream / Activity Cards ── */
+    .stream-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; display: flex; gap: 14px; align-items: flex-start; position: relative; }
+    .stream-card::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; background: var(--accent-soft); border-radius: 1px; }
+    .stream-card .stream-info { flex: 1; min-width: 0; }
+    .stream-card .stream-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .stream-card .stream-meta { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+    .stream-card .stream-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .badge-scheduled { background: rgba(107,163,214,.1); color: var(--blue); border: 1px solid rgba(107,163,214,.2); }
+    .badge-notified { background: rgba(212,132,42,.1); color: var(--yellow); border: 1px solid rgba(212,132,42,.2); }
+    .badge-live { background: var(--red); color: #fff; animation: pulse 2s infinite; }
+    .badge-cancelled { background: var(--bg-surface); color: var(--text-dim); border: 1px solid var(--border); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+    /* ── Images ── */
+    .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .img-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color .15s; }
+    .img-card:hover { border-color: var(--border-glow); }
+    .img-preview { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: var(--bg-deep); display: block; }
+    .img-body { padding: 12px 14px; }
+    .img-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .img-cat { font-size: 11px; color: var(--text-dim); margin-bottom: 8px; }
+    .img-actions { display: flex; gap: 5px; }
+    .img-custom-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; background: var(--accent-soft); color: var(--accent); margin-left: 6px; letter-spacing: .04em; }
+    .cat-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* ── D. Server Cards ── */
+    .srv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .srv-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; gap: 14px; align-items: flex-start; transition: border-color .15s; }
+    .srv-card:hover { border-color: var(--border-glow); }
+    .srv-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--bg-deep); flex-shrink: 0; object-fit: cover; border: 1.5px solid var(--border); }
+    .srv-info { flex: 1; min-width: 0; }
+    .srv-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .srv-meta { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+    .srv-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; }
+    .srv-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+
+    /* ── Rules preview ── */
+    .rules-preview { background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 10px; }
+    .rules-preview img { width: 100%; max-height: 280px; object-fit: contain; border-radius: var(--radius-sm); margin-bottom: 10px; }
+    .rules-preview .rules-text { white-space: pre-wrap; font-size: 12px; color: var(--text-dim); line-height: 1.6; max-height: 280px; overflow-y: auto; }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .hamburger { display: flex; }
+      .overlay.show { display: block; }
+      .main { margin-left: 0; padding: 16px; padding-top: 60px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .modal { max-width: calc(100% - 32px); }
+    }
+  </style>
+</head>
+<body>
+
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo"><img id="login-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='40' fill='%231A1617'/%3E%3Ccircle cx='40' cy='34' r='14' fill='none' stroke='%23362F30' stroke-width='1.5'/%3E%3Cpath d='M18 62c0-12 10-20 22-20s22 8 22 20' fill='none' stroke='%23362F30' stroke-width='1.5'/%3E%3C/svg%3E" alt="Bot"></div>
+    <h1 id="login-bot-name">XiaineBot</h1>
+    <p class="sub">Panel de administracion</p>
+    <div class="login-field">
+      <label>Servidor del bot</label>
+      <input class="login-input" type="url" id="login-server" placeholder="http://localhost:3000" autocomplete="off">
+    </div>
+    <div class="login-field">
+      <label>Clave de acceso</label>
+      <input class="login-input" type="password" id="login-key" placeholder="DASHBOARD_KEY" autocomplete="off">
+    </div>
+    <div class="login-err" id="login-error"></div>
+    <button class="btn btn-primary btn-block" id="login-btn">Ingresar</button>
+  </div>
+</div>
+
+<div id="dashboard" hidden>
+  <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="logo"><img id="sidebar-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%231A1617'/%3E%3Ccircle cx='20' cy='16' r='7' fill='none' stroke='%23362F30' stroke-width='1'/%3E%3Cpath d='M8 32c0-7 5-11 12-11s12 4 12 11' fill='none' stroke='%23362F30' stroke-width='1'/%3E%3C/svg%3E" alt="Bot"></div>
+      <span id="sidebar-bot-name">XiaineBot</span>
+    </div>
+    <div class="server-picker">
+      <div class="server-picker-label">Servidor</div>
+      <select class="server-select" id="server-select"></select>
+    </div>
+    <nav>
+      <div class="nav-item active" data-section="overview"><span class="nav-icon">&#9670;</span> Vista General</div>
+      <div class="nav-label">Monitoreo y Datos</div>
+      <div class="nav-item" data-section="activity"><span class="nav-icon">&#9733;</span> Estadisticas</div>
+      <div class="nav-item" data-section="users"><span class="nav-icon">&#9673;</span> Usuarios</div>
+      <div class="nav-item" data-section="servers"><span class="nav-icon">&#9729;</span> Servidores</div>
+      <div class="nav-item" data-section="diagnostics"><span class="nav-icon">&#9881;</span> Diagnostico</div>
+      <div class="nav-label">Configuracion y Herramientas</div>
+      <div class="nav-item" data-section="config"><span class="nav-icon">&#9881;</span> Configuracion</div>
+      <div class="nav-item" data-section="roles"><span class="nav-icon">&#11042;</span> Roles</div>
+      <div class="nav-item" data-section="rules"><span class="nav-icon">&#128214;</span> Reglas</div>
+      <div class="nav-item" data-section="images"><span class="nav-icon">&#9635;</span> Imagenes</div>
+      <div class="nav-item" data-section="notifications"><span class="nav-icon">&#9673;</span> Notificaciones</div>
+      <div class="nav-item" data-section="streams"><span class="nav-icon">&#9654;</span> Streams</div>
+      <div class="nav-item" data-section="messages"><span class="nav-icon">&#9655;</span> Mensajes</div>
+      <div class="nav-item" data-section="slashcmds"><span class="nav-icon">&#47;</span> Comandos</div>
+      <div class="nav-item" data-section="setup"><span class="nav-icon">&#9889;</span> Config. Inicial</div>
+    </nav>
+    <div class="sidebar-foot">
+      <button id="logout-btn">Cerrar sesion</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="main-inner">
+
+      <!-- ═══ Vista General ═══ -->
+      <section id="sec-overview">
+        <div class="page-header">
+          <h2 class="page-title">Vista General</h2>
+          <p class="page-desc">Resumen en tiempo real del estado del bot: miembros del servidor, usuarios registrados, latencia y tiempo activo.</p>
+        </div>
+        <div class="stats-grid" id="overview-stats"></div>
+        <div class="info-grid" id="overview-info"></div>
+      </section>
+
+      <!-- ═══ Monitoreo y Datos ═══ -->
+
+      <section id="sec-activity" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Estadisticas de Actividad</h2>
+          <p class="page-desc">Metricas de actividad del servidor: mensajes enviados, usuarios activos, nuevos miembros, minutos en canales de voz y ranking de canales mas usados.</p>
+        </div>
+        <div class="chip-group" id="activity-range">
+          <button class="chip active" data-days="1">Hoy</button>
+          <button class="chip" data-days="7">7 dias</button>
+          <button class="chip" data-days="30">30 dias</button>
+        </div>
+        <div class="stats-grid" id="activity-stats"></div>
+        <div class="chart-container"><h3>Mensajes por dia</h3><canvas id="chart-messages"></canvas></div>
+        <div class="info-grid">
+          <div class="chart-container"><h3>Actividad por hora (hoy)</h3><canvas id="chart-hourly"></canvas></div>
+          <div class="chart-container"><h3>Top canales</h3><canvas id="chart-channels"></canvas></div>
+        </div>
+        <div class="info-grid">
+          <div class="info-card"><h3>Top usuarios activos</h3><div id="activity-top-users"></div></div>
+          <div class="info-card"><h3>Top canales</h3><div id="activity-top-channels"></div></div>
+        </div>
+      </section>
+
+      <section id="sec-users" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Usuarios</h2>
+          <p class="page-desc">Usuarios registrados en el sistema de niveles. Podes buscar, ver el progreso, editar nivel/XP o eliminar registros.</p>
+        </div>
+        <div class="toolbar">
+          <input class="search-input" type="text" id="user-search" placeholder="Buscar usuario...">
+          <button class="btn btn-ghost btn-sm" id="user-search-btn">Buscar</button>
+        </div>
+        <div id="users-table"></div>
+        <div class="pagination" id="users-pagination"></div>
+      </section>
+
+      <section id="sec-servers" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Servidores</h2>
+          <p class="page-desc">Todos los servidores donde esta el bot. Podes agregar el bot a un nuevo servidor, ver detalles, configurar o desactivar cada uno.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-warm" id="srv-invite-btn">Agregar bot a un servidor</button>
+          <button class="btn btn-ghost" id="srv-refresh-btn">Actualizar</button>
+        </div>
+        <div class="srv-grid" id="srv-grid"></div>
+      </section>
+
+      <section id="sec-diagnostics" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Diagnostico</h2>
+          <p class="page-desc">Verifica conexion a Discord, permisos, canales configurados, roles del sistema de niveles, integraciones externas y funcionalidades activas.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="diag-run-btn">Ejecutar diagnostico</button>
+          <button class="btn btn-ghost" id="diag-create-roles-btn" style="border-color:var(--green);color:var(--green)">Crear roles faltantes</button>
+        </div>
+        <div class="stats-grid" id="diag-summary"></div>
+        <div id="diag-results" style="margin-top:16px"></div>
+      </section>
+
+      <!-- ═══ Configuracion y Herramientas ═══ -->
+
+      <section id="sec-config" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Configuracion del Servidor</h2>
+          <p class="page-desc">Canales para cada notificacion del bot, rol de alertas, integraciones con YouTube y Kick, y funcionalidades activas.</p>
+        </div>
+        <div class="config-grid" id="config-grid"></div>
+      </section>
+
+      <section id="sec-roles" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Roles de Nivel</h2>
+          <p class="page-desc">Roles vinculados al sistema de niveles con datos en tiempo real de Discord. Podes crear los faltantes, editar nombre y color, o desasociar un rol.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="roles-create-missing">Crear roles faltantes</button>
+          <button class="btn btn-ghost" id="roles-refresh">Actualizar</button>
+        </div>
+        <div class="roles-grid" id="roles-grid"></div>
+      </section>
+
+      <section id="sec-rules" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Reglas</h2>
+          <p class="page-desc">Edita el texto y la imagen del mensaje de reglas. Los cambios se aplican la proxima vez que se publique (desde Config. Inicial o reiniciando el bot).</p>
+        </div>
+        <div id="rules-editor"></div>
+      </section>
+
+      <section id="sec-images" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Imagenes</h2>
+          <p class="page-desc">Personaliza las imagenes del bot: tarjetas de nivel, bienvenida, reglas e imagenes de roles. Cada imagen tiene un valor por defecto restaurable.</p>
+        </div>
+        <div class="toolbar">
+          <div class="cat-filter" id="img-cat-filter"></div>
+          <button class="btn btn-danger btn-sm" id="img-reset-all">Restaurar todas</button>
+        </div>
+        <div class="img-grid" id="img-grid"></div>
+      </section>
+
+      <section id="sec-notifications" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Notificaciones</h2>
+          <p class="page-desc">Estado de las integraciones con YouTube y Kick. El bot revisa cada 5 minutos si hay contenido nuevo. Podes forzar una verificacion inmediata.</p>
+        </div>
+        <div class="notif-grid" id="notif-grid"></div>
+      </section>
+
+      <section id="sec-streams" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Streams</h2>
+          <p class="page-desc">Programa streams con avisos automaticos. El bot enviara notificaciones al canal elegido y marcara el stream como EN VIVO cuando arranque.</p>
+        </div>
+        <div style="margin-bottom:16px"><button class="btn btn-primary" id="stream-new-btn">+ Programar stream</button></div>
+        <div id="streams-list"></div>
+      </section>
+
+      <section id="sec-messages" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Enviar Mensaje</h2>
+          <p class="page-desc">Envia un mensaje como el bot a cualquier canal de texto del servidor.</p>
+        </div>
+        <div class="msg-form">
+          <div class="form-group">
+            <label>Canal</label>
+            <select class="form-select" id="msg-channel"></select>
+          </div>
+          <div class="form-group">
+            <label>Mensaje</label>
+            <textarea class="form-textarea" id="msg-content" maxlength="2000" placeholder="Escribe el mensaje..."></textarea>
+            <div class="char-count"><span id="msg-chars">0</span> / 2000</div>
+          </div>
+          <button class="btn btn-primary" id="msg-send-btn">Enviar mensaje</button>
+        </div>
+      </section>
+
+      <section id="sec-slashcmds" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Comandos Slash</h2>
+          <p class="page-desc">Comandos slash disponibles y su estado de registro. Podes forzar una sincronizacion si alguno no aparece en Discord.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="cmds-sync-btn">Sincronizar comandos</button>
+          <button class="btn btn-ghost" id="cmds-refresh-btn">Actualizar</button>
+        </div>
+        <div id="cmds-grid"></div>
+      </section>
+
+      <section id="sec-setup" hidden>
+        <div class="page-header">
+          <h2 class="page-title">Config. Inicial</h2>
+          <p class="page-desc">Puesta en marcha completa: diagnostica permisos, crea roles de nivel, registra miembros, publica reglas y verifica integraciones. Se puede ejecutar varias veces sin duplicados.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="setup-run-btn" style="font-size:15px;padding:12px 28px">&#9889; Aplicar configuracion por defecto</button>
+          <button class="btn btn-ghost" id="setup-preview-btn">Vista previa</button>
+        </div>
+        <div id="setup-preview"></div>
+        <div id="setup-results"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title"></h3>
+      <button class="modal-close" id="modal-close">&times;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const api = {
+    token: null,
+    guildId: null,
+    baseUrl: '',
+    async req(path, opts = {}) {
+      let url = this.baseUrl + '/api' + path;
+      if (this.guildId && !path.startsWith('/servers')) {
+        url += (url.includes('?') ? '&' : '?') + 'guildId=' + this.guildId;
+      }
+      const res = await fetch(url, {
+        method: opts.method || 'GET',
+        headers: { 'Authorization': 'Bearer ' + this.token, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const data = await res.json();
+      if (res.status === 401) { logout(); throw new Error('Sesion expirada'); }
+      if (!res.ok) throw new Error(data.error || 'Error del servidor');
+      return data;
+    },
+    get(p) { return this.req(p); },
+    post(p, b) { return this.req(p, { method: 'POST', body: b }); },
+    put(p, b) { return this.req(p, { method: 'PUT', body: b }); },
+    del(p) { return this.req(p, { method: 'DELETE' }); },
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function formatUptime(ms) {
+    if (!ms) return '---';
+    const s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    if (d > 0) return d + 'd ' + (h % 24) + 'h ' + (m % 60) + 'm';
+    if (h > 0) return h + 'h ' + (m % 60) + 'm';
+    return m + 'm ' + (s % 60) + 's';
+  }
+  function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (type || 'success');
+    el.textContent = msg;
+    $('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  let currentSection = 'overview';
+  let usersPage = 1;
+  let usersSearch = '';
+  let refreshTimer = null;
+  let activityDays = 1;
+  let serversList = [];
+  const charts = {};
+
+  // ── Auth ──
+  async function login() {
+    const key = $('login-key').value.trim();
+    const server = $('login-server').value.trim().replace(/\/+$/, '');
+    if (!key) { $('login-error').textContent = 'Ingresa la clave de acceso'; return; }
+    $('login-btn').disabled = true;
+    $('login-error').textContent = '';
+    try {
+      api.token = key;
+      api.baseUrl = server;
+      const authData = await api.get('/auth');
+      if (authData.bot?.avatar) {
+        $('login-avatar').src = authData.bot.avatar;
+        $('sidebar-avatar').src = authData.bot.avatar;
+      }
+      if (authData.bot?.name) {
+        $('login-bot-name').textContent = authData.bot.name;
+        $('sidebar-bot-name').textContent = authData.bot.name;
+      }
+      sessionStorage.setItem('xb_token', key);
+      if (server) sessionStorage.setItem('xb_server', server);
+      await initDashboard();
+    } catch (e) {
+      $('login-error').textContent = e.message === 'Sesion expirada' ? 'Clave incorrecta' : e.message;
+      api.token = null;
+    } finally { $('login-btn').disabled = false; }
+  }
+
+  function logout() {
+    sessionStorage.removeItem('xb_token');
+    sessionStorage.removeItem('xb_guild');
+    api.token = null;
+    api.guildId = null;
+    clearInterval(refreshTimer);
+    $('login-screen').hidden = false;
+    $('dashboard').hidden = true;
+    $('login-key').value = '';
+    $('login-error').textContent = '';
+  }
+
+  async function initDashboard() {
+    $('login-screen').hidden = true;
+    $('dashboard').hidden = false;
+
+    try {
+      serversList = await api.get('/servers');
+    } catch { serversList = []; }
+
+    populateServerPicker();
+
+    const savedGuild = sessionStorage.getItem('xb_guild');
+    const connected = serversList.filter(s => s.connected);
+    if (savedGuild && serversList.find(s => s.guildId === savedGuild && s.connected)) {
+      api.guildId = savedGuild;
+    } else if (connected.length > 0) {
+      api.guildId = connected[0].guildId;
+    }
+
+    $('server-select').value = api.guildId || '';
+    navigate('overview');
+    refreshTimer = setInterval(() => { if (currentSection === 'overview' && api.guildId) loadOverview(); }, 30000);
+  }
+
+  function populateServerPicker() {
+    const sel = $('server-select');
+    const connected = serversList.filter(s => s.connected);
+    sel.innerHTML = connected.length === 0
+      ? '<option value="">Sin servidores</option>'
+      : connected.map(s => '<option value="' + s.guildId + '">' + esc(s.name) + '</option>').join('');
+  }
+
+  function navigate(section) {
+    currentSection = section;
+    document.querySelectorAll('.main > .main-inner > section').forEach(s => s.hidden = true);
+    const el = $('sec-' + section);
+    if (el) el.hidden = false;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === section));
+    closeSidebar();
+
+    if (!api.guildId && section !== 'servers') {
+      const container = el?.querySelector('.stats-grid, .info-grid, .table-wrap, .srv-grid, .config-grid, .notif-grid, .img-grid, .roles-grid') || el;
+      if (container?.id) container.innerHTML = '<div class="loading">Selecciona un servidor</div>';
+      return;
+    }
+
+    const loaders = { overview: loadOverview, activity: loadActivity, users: loadUsers, roles: loadRoles, streams: loadStreams, notifications: loadNotifications, messages: loadMessages, images: loadImages, config: loadConfig, servers: loadServers, slashcmds: loadSlashCmds, setup: loadSetupPreview, rules: loadRulesEditor, diagnostics: loadDiagnostics };
+    if (loaders[section]) loaders[section]();
+  }
+
+  function closeSidebar() { $('sidebar').classList.remove('open'); $('overlay').classList.remove('show'); }
+
+  function openModal(title, bodyHtml, actions) {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = bodyHtml;
+    $('modal-actions').innerHTML = '';
+    if (actions) actions.forEach(a => {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (a.cls || 'btn-ghost');
+      btn.textContent = a.label;
+      btn.onclick = a.fn;
+      $('modal-actions').appendChild(btn);
+    });
+    $('modal').hidden = false;
+  }
+  function closeModal() { $('modal').hidden = true; }
+
+  // ── Overview ──
+  async function loadOverview() {
+    const grid = $('overview-stats');
+    const info = $('overview-info');
+    try {
+      const s = await api.get('/stats');
+      if (s.bot?.avatar && $('sidebar-avatar')) $('sidebar-avatar').src = s.bot.avatar;
+      if (s.bot?.name && $('sidebar-bot-name')) $('sidebar-bot-name').textContent = s.bot.name;
+      grid.innerHTML =
+        '<div class="stat-card accent"><div class="stat-label">Miembros</div><div class="stat-value">' + (s.guild?.memberCount || 0) + '</div><div class="stat-sub">' + esc(s.guild?.name || '---') + '</div></div>' +
+        '<div class="stat-card green"><div class="stat-label">Usuarios con XP</div><div class="stat-value">' + s.levels.totalUsers + '</div></div>' +
+        '<div class="stat-card blue"><div class="stat-label">Ping</div><div class="stat-value">' + (s.bot.ping >= 0 ? s.bot.ping + '<span style="font-size:14px;color:var(--text-sec)"> ms</span>' : '---') + '</div></div>' +
+        '<div class="stat-card yellow"><div class="stat-label">Uptime</div><div class="stat-value" style="font-size:22px">' + formatUptime(s.bot.uptime) + '</div></div>';
+      let infoHtml = '<div class="info-card"><h3>Estado del Stream</h3><div class="info-row"><div class="dot ' + (s.stream.live ? 'dot-red' : 'dot-gray') + '"></div><strong>' + (s.stream.live ? 'EN VIVO' : 'Offline') + '</strong></div></div>';
+      if (s.levels.topUser) {
+        infoHtml += '<div class="info-card"><h3>Usuario Top</h3><div class="info-row"><strong>' + esc(s.levels.topUser.username) + '</strong></div><div class="info-row" style="color:var(--text-sec)">Nivel ' + s.levels.topUser.level + ' &middot; ' + s.levels.topUser.xp + ' XP</div></div>';
+      }
+      info.innerHTML = infoHtml;
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Activity ──
+  async function loadActivity() {
+    const statsEl = $('activity-stats');
+    try {
+      const [today, rangeData, topUsers, topChannels] = await Promise.all([
+        api.get('/activity/today'), api.get('/activity/range?days=' + activityDays),
+        api.get('/activity/top-users?days=' + Math.max(activityDays, 7)), api.get('/activity/top-channels?days=' + Math.max(activityDays, 7)),
+      ]);
+      const totalMsgs = rangeData.reduce((s, d) => s + d.messages, 0);
+      const totalActive = new Set(rangeData.flatMap(d => d.activeUsers || [])).size;
+      const totalNew = rangeData.reduce((s, d) => s + (d.newMembers || 0), 0);
+      const totalLeft = rangeData.reduce((s, d) => s + (d.leftMembers || 0), 0);
+      const totalVoice = rangeData.reduce((s, d) => s + (d.voiceMinutes || 0), 0);
+      statsEl.innerHTML =
+        '<div class="stat-card accent"><div class="stat-label">Mensajes</div><div class="stat-value">' + totalMsgs + '</div></div>' +
+        '<div class="stat-card green"><div class="stat-label">Usuarios activos</div><div class="stat-value">' + totalActive + '</div></div>' +
+        '<div class="stat-card blue"><div class="stat-label">Nuevos miembros</div><div class="stat-value">' + totalNew + '</div></div>' +
+        '<div class="stat-card red"><div class="stat-label">Abandonos</div><div class="stat-value">' + totalLeft + '</div></div>' +
+        '<div class="stat-card yellow"><div class="stat-label">Min. en voz</div><div class="stat-value">' + totalVoice + '</div></div>';
+
+      if (charts.messages) charts.messages.destroy();
+      charts.messages = new Chart($('chart-messages'), { type: 'bar', data: { labels: rangeData.map(d => d.date?.slice(5) || ''), datasets: [{ label: 'Mensajes', data: rangeData.map(d => d.messages), backgroundColor: 'rgba(240,68,56,.3)', borderColor: '#F04438', borderWidth: 1, borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#AAA09A' }, grid: { color: 'rgba(62,53,54,.3)' } }, x: { ticks: { color: '#AAA09A' }, grid: { display: false } } } } });
+
+      if (charts.hourly) charts.hourly.destroy();
+      const hourly = today.hourlyActivity || Array(24).fill(0);
+      charts.hourly = new Chart($('chart-hourly'), { type: 'line', data: { labels: hourly.map((_, i) => i + ':00'), datasets: [{ label: 'Actividad', data: hourly, borderColor: '#3dd68c', backgroundColor: 'rgba(61,214,140,.08)', fill: true, tension: .4, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#AAA09A' }, grid: { color: 'rgba(62,53,54,.3)' } }, x: { ticks: { color: '#AAA09A', maxTicksLimit: 12 }, grid: { display: false } } } } });
+
+      if (charts.channels) charts.channels.destroy();
+      charts.channels = new Chart($('chart-channels'), { type: 'doughnut', data: { labels: topChannels.slice(0, 8).map(c => '#' + c.name), datasets: [{ data: topChannels.slice(0, 8).map(c => c.messages), backgroundColor: ['#F04438', '#3dd68c', '#D9959B', '#C83232', '#6BA3D6', '#E9B8B5', '#d4842a', '#F46B62'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#AAA09A', boxWidth: 12, font: { size: 12 } } } } } });
+
+      $('activity-top-users').innerHTML = topUsers.length ? topUsers.slice(0, 10).map((u, i) => '<div class="info-row"><span style="color:var(--text-dim);width:20px">' + (i+1) + '</span><strong>' + esc(u.username) + '</strong><span style="color:var(--text-sec);margin-left:auto">' + u.daysActive + ' dias</span></div>').join('') : '<div style="color:var(--text-dim);padding:12px">Sin datos</div>';
+      $('activity-top-channels').innerHTML = topChannels.length ? topChannels.slice(0, 10).map((c, i) => '<div class="info-row"><span style="color:var(--text-dim);width:20px">' + (i+1) + '</span><strong>#' + esc(c.name) + '</strong><span style="color:var(--text-sec);margin-left:auto">' + c.messages + ' msgs</span></div>').join('') : '<div style="color:var(--text-dim);padding:12px">Sin datos</div>';
+    } catch (e) { statsEl.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Users ──
+  async function loadUsers() {
+    const container = $('users-table');
+    container.innerHTML = '<div class="loading">Cargando...</div>';
+    try {
+      const data = await api.get('/users?page=' + usersPage + '&limit=15' + (usersSearch ? '&search=' + encodeURIComponent(usersSearch) : ''));
+      if (data.users.length === 0) { container.innerHTML = '<div class="loading">No se encontraron usuarios</div>'; $('users-pagination').innerHTML = ''; return; }
+      const roles = await api.get('/roles');
+      let html = '<div class="table-wrap"><table><thead><tr><th>#</th><th>Usuario</th><th>Nivel</th><th>XP</th><th>Progreso</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>';
+      data.users.forEach((u, i) => {
+        const rank = (data.page - 1) * 15 + i + 1;
+        const needed = (u.level || 1) * 100;
+        const pct = Math.min(100, Math.round((u.xp / needed) * 100));
+        const role = roles.find(r => u.level >= r.nivelMin && u.level <= r.nivelMax);
+        html += '<tr><td>' + rank + '</td><td>' + esc(u.username || 'Desconocido') + '</td><td><strong>' + u.level + '</strong></td><td>' + u.xp + ' / ' + needed + '</td><td><div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%"></div></div></td><td>' + (role ? '<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + role.color + ';margin-right:6px;vertical-align:middle"></span>' + esc(role.nombre) : '---') + '</td><td><div class="td-actions"><button class="btn btn-ghost btn-sm" data-edit="' + u.userId + '">Editar</button><button class="btn btn-danger btn-sm" data-del="' + u.userId + '" data-name="' + esc(u.username || '') + '">Eliminar</button></div></td></tr>';
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+      container.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editUser(b.dataset.edit, data.users)));
+      container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteUser(b.dataset.del, b.dataset.name)));
+      $('users-pagination').innerHTML = '<button class="btn btn-ghost btn-sm" ' + (data.page <= 1 ? 'disabled' : '') + ' id="pg-prev">Anterior</button><span>Pagina ' + data.page + ' de ' + data.pages + ' (' + data.total + ' usuarios)</span><button class="btn btn-ghost btn-sm" ' + (data.page >= data.pages ? 'disabled' : '') + ' id="pg-next">Siguiente</button>';
+      if ($('pg-prev')) $('pg-prev').onclick = () => { usersPage--; loadUsers(); };
+      if ($('pg-next')) $('pg-next').onclick = () => { usersPage++; loadUsers(); };
+    } catch (e) { container.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  function editUser(userId, users) {
+    const u = users.find(x => x.userId === userId);
+    if (!u) return;
+    openModal('Editar Usuario', '<div class="form-group"><label>Usuario</label><input type="text" value="' + esc(u.username || 'Desconocido') + '" readonly></div><div class="form-group"><label>Nivel</label><input type="number" id="edit-level" value="' + u.level + '" min="1"></div><div class="form-group"><label>XP</label><input type="number" id="edit-xp" value="' + u.xp + '" min="0"></div>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Guardar', cls: 'btn-primary', fn: async () => { try { await api.put('/users/' + userId, { level: +$('edit-level').value, xp: +$('edit-xp').value }); closeModal(); toast('Usuario actualizado'); loadUsers(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  }
+
+  function deleteUser(userId, name) {
+    openModal('Eliminar Usuario', '<p style="color:var(--text-sec)">Se eliminaran todos los datos de <strong style="color:var(--text)">' + esc(name || userId) + '</strong>.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Eliminar', cls: 'btn-danger', fn: async () => { try { await api.del('/users/' + userId); closeModal(); toast('Usuario eliminado'); loadUsers(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  }
+
+  // ── Roles ──
+  async function loadRoles() {
+    const grid = $('roles-grid');
+    grid.innerHTML = '<div class="loading">Cargando roles...</div>';
+    try {
+      const roles = await api.get('/roles/managed');
+      if (!roles.length) { grid.innerHTML = '<div class="loading">No hay roles definidos</div>'; return; }
+      grid.innerHTML = roles.map(r => {
+        const statusDot = r.status === 'active' ? 'dot-green' : 'dot-red';
+        const statusText = r.status === 'active' ? 'Activo (' + r.memberCount + ' miembros)' : 'No encontrado';
+        const manageWarn = r.status === 'active' && !r.canManage ? '<div style="font-size:11px;color:var(--yellow);margin-top:4px">&#9888; Bot sin jerarquia para asignar</div>' : '';
+        const levelInfo = r.levelRole ? '<div style="font-size:13px;color:var(--text-sec)">Nivel ' + (r.nivelMin || '?') + (!r.nivelMax || r.nivelMax > 9999 || r.nivelMax === null ? '+' : ' - ' + r.nivelMax) + '</div>' : '<div style="font-size:13px;color:var(--text-sec)">Rol base</div>';
+        const imgEl = r.imagen ? '<img class="role-banner" src="' + esc(r.imagen) + '" alt="' + esc(r.displayName) + '">' : '';
+        return '<div class="role-card">' + imgEl + '<div class="role-body">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="dot ' + statusDot + '"></span><span class="role-name" style="color:' + esc(r.color) + '">' + esc(r.displayName) + '</span></div>' +
+          levelInfo +
+          '<div style="font-size:12px;color:var(--text-dim);margin-top:4px">' + statusText + '</div>' +
+          manageWarn +
+          (r.roleId ? '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;font-family:monospace">ID: ' + r.roleId + '</div>' : '') +
+          '<div style="margin-top:auto;padding-top:12px;display:flex;gap:6px;flex-wrap:wrap">' +
+          (r.status === 'active' ? '<button class="btn btn-ghost btn-sm" onclick="editManagedRole(\'' + esc(r.key) + '\',\'' + esc(r.displayName) + '\',\'' + esc(r.color) + '\')">Editar</button>' : '') +
+          (r.roleId ? '<button class="btn btn-danger btn-sm" onclick="dissociateRole(\'' + esc(r.key) + '\',\'' + esc(r.displayName) + '\')">Desasociar</button>' : '') +
+          '</div></div></div>';
+      }).join('');
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  window.editManagedRole = function(key, currentName, currentColor) {
+    openModal('Editar rol: ' + currentName,
+      '<div class="form-group"><label>Nombre en Discord</label><input type="text" id="edit-role-name" value="' + esc(currentName) + '"><div class="form-hint">Cambia el nombre del rol en el servidor de Discord</div></div>' +
+      '<div class="form-group"><label>Color</label><input type="color" id="edit-role-color" value="' + esc(currentColor) + '" style="width:60px;height:36px;border:none;background:none;cursor:pointer"><div class="form-hint">Cambia el color del rol en Discord</div></div>' +
+      '<div class="form-group"><label>Nombre visual</label><input type="text" id="edit-role-display" value="' + esc(currentName) + '"><div class="form-hint">Nombre que se muestra en las tarjetas de nivel</div></div>',
+      [
+        { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+        { label: 'Guardar', cls: 'btn-primary', fn: async () => {
+          try { await api.put('/roles/managed/' + key, { name: $('edit-role-name').value, color: $('edit-role-color').value, displayName: $('edit-role-display').value }); closeModal(); toast('Rol actualizado'); loadRoles(); } catch (e) { toast(e.message, 'error'); }
+        }},
+      ]);
+  };
+
+  window.dissociateRole = function(key, name) {
+    openModal('Desasociar rol', '<p style="color:var(--text-sec)">Se eliminara la asociacion del rol "' + esc(name) + '" con el bot. El rol <strong style="color:var(--text)">NO</strong> se eliminara de Discord.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Desasociar', cls: 'btn-danger', fn: async () => { try { await api.del('/roles/managed/' + key + '/association'); closeModal(); toast('Rol desasociado'); loadRoles(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  };
+
+  // ── Streams ──
+  async function loadStreams() {
+    const list = $('streams-list');
+    list.innerHTML = '<div class="loading">Cargando...</div>';
+    try {
+      const streams = await api.get('/streams');
+      if (!streams.length) { list.innerHTML = '<div class="loading">No hay streams programados</div>'; return; }
+      list.innerHTML = streams.map(s => {
+        const d = new Date(s.streamDate);
+        const dateStr = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const timeStr = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+        const badgeCls = { scheduled: 'badge-scheduled', notified: 'badge-notified', live: 'badge-live', cancelled: 'badge-cancelled' }[s.status] || 'badge-scheduled';
+        return '<div class="stream-card"><div class="stream-info"><div class="stream-title">' + esc(s.title) + ' <span class="badge ' + badgeCls + '">' + s.status + '</span></div><div class="stream-meta">' + dateStr + ' ' + timeStr + (s.notifyMinutesBefore ? ' &middot; Avisos: ' + s.notifyMinutesBefore.join(', ') + ' min antes' : '') + '</div>' + (s.streamUrl ? '<div class="stream-meta"><a href="' + esc(s.streamUrl) + '" target="_blank">' + esc(s.streamUrl) + '</a></div>' : '') + '<div class="stream-actions">' + (s.status === 'scheduled' ? '<button class="btn btn-success btn-sm" data-live="' + s._id + '">EN VIVO</button><button class="btn btn-ghost btn-sm" data-edit-stream="' + s._id + '">Editar</button><button class="btn btn-danger btn-sm" data-cancel-stream="' + s._id + '">Cancelar</button>' : '') + (s.status !== 'cancelled' ? '<button class="btn btn-danger btn-sm" data-del-stream="' + s._id + '">Eliminar</button>' : '') + '</div></div></div>';
+      }).join('');
+      list.querySelectorAll('[data-live]').forEach(b => b.onclick = async () => { try { await api.post('/streams/' + b.dataset.live + '/live'); toast('Stream EN VIVO'); loadStreams(); } catch (e) { toast(e.message, 'error'); } });
+      list.querySelectorAll('[data-cancel-stream]').forEach(b => b.onclick = async () => { try { await api.put('/streams/' + b.dataset.cancelStream, { status: 'cancelled' }); toast('Stream cancelado'); loadStreams(); } catch (e) { toast(e.message, 'error'); } });
+      list.querySelectorAll('[data-del-stream]').forEach(b => b.onclick = async () => { try { await api.del('/streams/' + b.dataset.delStream); toast('Stream eliminado'); loadStreams(); } catch (e) { toast(e.message, 'error'); } });
+      list.querySelectorAll('[data-edit-stream]').forEach(b => b.onclick = () => editStream(b.dataset.editStream, streams));
+    } catch (e) { list.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  async function newStreamModal() {
+    let channelsHtml = '<option value="">Cargando...</option>';
+    let rolesHtml = '<option value="">Sin rol</option>';
+    try {
+      const [channels, roles] = await Promise.all([api.get('/channels'), api.get('/guild-roles')]);
+      channelsHtml = channels.map(c => '<option value="' + c.id + '">#' + esc(c.name) + '</option>').join('');
+      rolesHtml = '<option value="">Sin rol</option>' + roles.map(r => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+    } catch {}
+    openModal('Programar Stream', '<div class="form-group"><label>Titulo</label><input type="text" id="s-title" placeholder="Mi stream"></div><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="s-date"></div><div class="form-group"><label>Canal de aviso</label><select class="form-select" id="s-channel">' + channelsHtml + '</select></div><div class="form-group"><label>Avisar con anticipacion (min, separados por coma)</label><input type="text" id="s-notify" value="30" placeholder="30, 10, 5"></div><div class="form-group"><label>Mensaje personalizado</label><textarea class="form-textarea" id="s-msg" rows="2" placeholder="Opcional..."></textarea></div><div class="form-group"><label>Rol a mencionar</label><select class="form-select" id="s-role">' + rolesHtml + '</select></div><div class="form-group"><label>URL del stream</label><input type="url" id="s-url" placeholder="https://kick.com/xiaine"></div><div class="form-group"><label>URL imagen/banner</label><input type="url" id="s-img" placeholder="https://..."></div>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Programar', cls: 'btn-primary', fn: async () => {
+        try { const notify = $('s-notify').value.split(',').map(n => parseInt(n.trim())).filter(n => n > 0); await api.post('/streams', { title: $('s-title').value, streamDate: $('s-date').value, channelId: $('s-channel').value, notifyMinutesBefore: notify.length ? notify : [30], message: $('s-msg').value, roleId: $('s-role').value || null, streamUrl: $('s-url').value, imageUrl: $('s-img').value }); closeModal(); toast('Stream programado'); loadStreams(); } catch (e) { toast(e.message, 'error'); }
+      }},
+    ]);
+  }
+
+  function editStream(id, streams) {
+    const s = streams.find(x => x._id === id);
+    if (!s) return;
+    const dateVal = new Date(s.streamDate).toISOString().slice(0, 16);
+    openModal('Editar Stream', '<div class="form-group"><label>Titulo</label><input type="text" id="se-title" value="' + esc(s.title) + '"></div><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="se-date" value="' + dateVal + '"></div><div class="form-group"><label>Avisar (min)</label><input type="text" id="se-notify" value="' + (s.notifyMinutesBefore || [30]).join(', ') + '"></div><div class="form-group"><label>Mensaje</label><textarea class="form-textarea" id="se-msg" rows="2">' + esc(s.message || '') + '</textarea></div><div class="form-group"><label>URL del stream</label><input type="url" id="se-url" value="' + esc(s.streamUrl || '') + '"></div><div class="form-group"><label>URL imagen</label><input type="url" id="se-img" value="' + esc(s.imageUrl || '') + '"></div>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Guardar', cls: 'btn-primary', fn: async () => { try { const notify = $('se-notify').value.split(',').map(n => parseInt(n.trim())).filter(n => n > 0); await api.put('/streams/' + id, { title: $('se-title').value, streamDate: $('se-date').value, notifyMinutesBefore: notify.length ? notify : [30], message: $('se-msg').value, streamUrl: $('se-url').value, imageUrl: $('se-img').value }); closeModal(); toast('Stream actualizado'); loadStreams(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  }
+
+  // ── Notifications ──
+  function renderDiscordEmbed(opts) {
+    const { accentColor, title, titleUrl, desc, fields, imageUrl, footerText, timestamp } = opts;
+    const tsStr = timestamp ? new Date(timestamp).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    let fieldsHtml = '';
+    if (fields && fields.length) {
+      fieldsHtml = '<div class="discord-embed-fields">' + fields.map(f => '<div class="discord-embed-field" style="' + (f.inline ? 'max-width:45%' : 'flex-basis:100%') + '"><div class="discord-embed-field-name">' + f.name + '</div><div class="discord-embed-field-val">' + f.value + '</div></div>').join('') + '</div>';
+    }
+    return '<div class="discord-embed"><div class="discord-embed-accent" style="background:' + accentColor + '"></div><div class="discord-embed-body">' +
+      (title ? '<div class="discord-embed-title">' + (titleUrl ? '<a href="' + esc(titleUrl) + '" target="_blank" style="color:#00a8fc;text-decoration:none">' + title + '</a>' : title) + '</div>' : '') +
+      (desc ? '<div class="discord-embed-desc">' + desc + '</div>' : '') +
+      fieldsHtml +
+      (imageUrl ? '<img class="discord-embed-img" src="' + esc(imageUrl) + '" onerror="this.style.display=\'none\'">' : '') +
+      '<div class="discord-embed-footer">' + esc(footerText || 'XiaineBot') + '<span class="discord-embed-footer-sep"></span>' + tsStr + '</div>' +
+      '</div></div>';
+  }
+
+  function replaceTplVars(tpl, vars) {
+    let r = tpl;
+    for (const [k, v] of Object.entries(vars)) r = r.replace(new RegExp('\\{' + k + '\\}', 'g'), v);
+    return r;
+  }
+
+  function tplToDiscord(text) {
+    return esc(text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  }
+
+  async function loadNotifications() {
+    const grid = $('notif-grid');
+    grid.innerHTML = '<div class="loading">Cargando...</div>';
+    try {
+      const [n, tpl] = await Promise.all([api.get('/notifications'), api.get('/notifications/templates')]);
+      const d = tpl.defaults;
+
+      // ═══ YouTube ═══
+      let ytHtml = '<div class="notif-card"><h3><span style="color:#FF0000">&#9679;</span> YouTube</h3>';
+      if (!n.youtube.enabled) {
+        ytHtml += '<div class="notif-status">Integracion <strong>desactivada</strong>. Activala en Configuracion.</div>';
+      } else {
+        const videoTitle = n.youtube.lastVideoTitle || 'Titulo del video';
+        const videoAuthor = n.youtube.lastVideoAuthor || 'Canal';
+        const videoThumb = n.youtube.lastVideoThumbnail || (n.youtube.lastVideoId ? 'https://img.youtube.com/vi/' + n.youtube.lastVideoId + '/mqdefault.jpg' : '');
+        const videoUrl = n.youtube.lastVideoUrl || '#';
+        const videoDate = n.youtube.lastVideoDate || null;
+        const ytTitleTpl = tpl.ytTitle || d.ytTitle;
+        const ytDescTpl = tpl.ytDesc || d.ytDesc;
+        const ytMention = tpl.ytMention || d.ytMention;
+        const vars = { title: videoTitle, author: videoAuthor };
+
+        ytHtml += '<div class="notif-status" style="margin-bottom:6px">Vista previa de la notificacion de Discord:</div>';
+        ytHtml += '<div class="notif-columns"><div>';
+        ytHtml += '<div class="discord-preview" id="yt-preview"><div class="discord-mention" id="yt-mention-preview">' + esc(ytMention) + '</div>';
+        ytHtml += '<div id="yt-embed-preview">' + renderDiscordEmbed({
+          accentColor: '#FF0000',
+          title: tplToDiscord(replaceTplVars(ytTitleTpl, vars)),
+          titleUrl: videoUrl,
+          desc: tplToDiscord(replaceTplVars(ytDescTpl, vars)),
+          imageUrl: videoThumb,
+          footerText: 'XiaineBot - YouTube',
+          timestamp: videoDate,
+        }) + '</div></div>';
+        if (n.youtube.lastVideoId) {
+          ytHtml += '<div style="font-size:11px;color:var(--text-dim);margin-top:8px">Ultimo video: <strong style="color:var(--text-sec)">' + esc(videoTitle) + '</strong></div>';
+        } else {
+          ytHtml += '<div style="font-size:11px;color:var(--text-dim);margin-top:8px">Sin videos detectados (mostrando datos de ejemplo)</div>';
+        }
+        ytHtml += '</div><div class="notif-tpl-form">';
+        ytHtml += '<label>Titulo del embed</label><input type="text" id="yt-tpl-title" value="' + esc(ytTitleTpl) + '" placeholder="' + esc(d.ytTitle) + '">';
+        ytHtml += '<div class="notif-tpl-hint">Variables: {title}, {author}</div>';
+        ytHtml += '<label>Descripcion del embed</label><input type="text" id="yt-tpl-desc" value="' + esc(ytDescTpl) + '" placeholder="' + esc(d.ytDesc) + '">';
+        ytHtml += '<div class="notif-tpl-hint">Variables: {title}, {author}</div>';
+        ytHtml += '<label>Mencion</label><input type="text" id="yt-tpl-mention" value="' + esc(ytMention) + '" placeholder="@everyone">';
+        ytHtml += '<div class="notif-tpl-hint">@everyone, @here, o ID de rol</div>';
+        ytHtml += '<div style="display:flex;gap:6px;margin-top:4px"><button class="btn btn-primary btn-sm" id="yt-save-tpl">Guardar</button><button class="btn btn-ghost btn-sm" id="yt-reset-tpl">Restaurar</button></div>';
+        ytHtml += '</div></div>';
+      }
+      ytHtml += '<div style="margin-top:14px"><button class="btn btn-ghost btn-sm" id="yt-check">Forzar verificacion</button></div></div>';
+
+      // ═══ Kick ═══
+      let kickHtml = '<div class="notif-card"><h3><span style="color:' + (n.kick.live ? '#00FF00' : 'var(--text-dim)') + '">&#9679;</span> Kick</h3>';
+      if (!n.kick.enabled) {
+        kickHtml += '<div class="notif-status">Integracion <strong>desactivada</strong>. Activala en Configuracion.</div>';
+      } else {
+        const kickUser = n.kick.username || 'streamer';
+        const kickUrl = n.kick.channelUrl || 'https://kick.com/' + kickUser;
+        const isLive = n.kick.live;
+        const kickLiveTitleTpl = tpl.kickLiveTitle || d.kickLiveTitle;
+        const kickLiveDescTpl = tpl.kickLiveDesc || d.kickLiveDesc;
+        const kickOffTitleTpl = tpl.kickOfflineTitle || d.kickOfflineTitle;
+        const kickOffDescTpl = tpl.kickOfflineDesc || d.kickOfflineDesc;
+        const kickMention = tpl.kickMention || d.kickMention;
+        const exampleVars = { title: 'Jugando con la comunidad!', username: kickUser, viewers: '42', category: 'Just Chatting' };
+
+        kickHtml += '<div class="notif-status" style="margin-bottom:4px">Estado: <strong style="color:' + (isLive ? 'var(--green)' : 'var(--text-sec)') + '">' + (isLive ? 'EN VIVO' : 'Offline') + '</strong></div>';
+
+        // Live preview
+        kickHtml += '<div style="margin-bottom:14px"><div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Preview: Cuando entra en vivo</div>';
+        kickHtml += '<div class="discord-preview" id="kick-live-preview"><div class="discord-mention" id="kick-mention-preview">' + esc(kickMention) + '</div>';
+        kickHtml += '<div id="kick-live-embed">' + renderDiscordEmbed({
+          accentColor: '#00FF00',
+          title: tplToDiscord(replaceTplVars(kickLiveTitleTpl, exampleVars)),
+          titleUrl: kickUrl,
+          desc: tplToDiscord(replaceTplVars(kickLiveDescTpl, exampleVars)),
+          fields: [
+            { name: '👁️ Espectadores', value: exampleVars.viewers, inline: true },
+            { name: '🎮 Categoria', value: exampleVars.category, inline: true },
+            { name: '🔗 Link', value: '<a href="' + esc(kickUrl) + '" target="_blank" style="color:#00a8fc">Ver stream</a>', inline: false },
+          ],
+          imageUrl: '',
+          footerText: 'XiaineBot - Kick',
+        }) + '</div></div></div>';
+
+        // Offline preview
+        kickHtml += '<div style="margin-bottom:14px"><div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Preview: Cuando se desconecta</div>';
+        kickHtml += '<div class="discord-preview" id="kick-off-preview">';
+        kickHtml += '<div id="kick-off-embed">' + renderDiscordEmbed({
+          accentColor: '#808080',
+          title: tplToDiscord(replaceTplVars(kickOffTitleTpl, exampleVars)),
+          titleUrl: kickUrl,
+          desc: tplToDiscord(replaceTplVars(kickOffDescTpl, exampleVars)),
+          fields: [
+            { name: '🔗 Canal', value: '<a href="' + esc(kickUrl) + '" target="_blank" style="color:#00a8fc">Visitar canal</a>', inline: false },
+          ],
+          footerText: 'XiaineBot - Kick',
+        }) + '</div></div></div>';
+
+        // Editor
+        kickHtml += '<div style="border-top:1px solid var(--border);padding-top:14px"><div style="font-size:11px;color:var(--text-dim);margin-bottom:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Editar plantillas</div>';
+        kickHtml += '<div class="notif-columns"><div class="notif-tpl-form">';
+        kickHtml += '<label>Titulo (en vivo)</label><input type="text" id="kick-tpl-live-title" value="' + esc(kickLiveTitleTpl) + '" placeholder="' + esc(d.kickLiveTitle) + '">';
+        kickHtml += '<div class="notif-tpl-hint">Variables: {title}, {username}</div>';
+        kickHtml += '<label>Descripcion (en vivo)</label><input type="text" id="kick-tpl-live-desc" value="' + esc(kickLiveDescTpl) + '" placeholder="' + esc(d.kickLiveDesc) + '">';
+        kickHtml += '<div class="notif-tpl-hint">Variables: {title}, {username}</div>';
+        kickHtml += '<label>Mencion</label><input type="text" id="kick-tpl-mention" value="' + esc(kickMention) + '" placeholder="@everyone">';
+        kickHtml += '</div><div class="notif-tpl-form">';
+        kickHtml += '<label>Titulo (offline)</label><input type="text" id="kick-tpl-off-title" value="' + esc(kickOffTitleTpl) + '" placeholder="' + esc(d.kickOfflineTitle) + '">';
+        kickHtml += '<div class="notif-tpl-hint">Variables: {username}</div>';
+        kickHtml += '<label>Descripcion (offline)</label><input type="text" id="kick-tpl-off-desc" value="' + esc(kickOffDescTpl) + '" placeholder="' + esc(d.kickOfflineDesc) + '">';
+        kickHtml += '<div class="notif-tpl-hint">Variables: {username}</div>';
+        kickHtml += '</div></div>';
+        kickHtml += '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-primary btn-sm" id="kick-save-tpl">Guardar</button><button class="btn btn-ghost btn-sm" id="kick-reset-tpl">Restaurar</button></div></div>';
+      }
+      kickHtml += '<div style="margin-top:14px"><button class="btn btn-ghost btn-sm" id="kick-check">Forzar verificacion</button></div></div>';
+
+      grid.innerHTML = ytHtml + kickHtml;
+
+      // ── Live preview updaters ──
+      function updateYtPreview() {
+        const title = $('yt-tpl-title')?.value || d.ytTitle;
+        const desc = $('yt-tpl-desc')?.value || d.ytDesc;
+        const mention = $('yt-tpl-mention')?.value || d.ytMention;
+        const videoTitle = n.youtube.lastVideoTitle || 'Titulo del video';
+        const videoAuthor = n.youtube.lastVideoAuthor || 'Canal';
+        const vars = { title: videoTitle, author: videoAuthor };
+        if ($('yt-mention-preview')) $('yt-mention-preview').textContent = mention;
+        if ($('yt-embed-preview')) $('yt-embed-preview').innerHTML = renderDiscordEmbed({
+          accentColor: '#FF0000',
+          title: tplToDiscord(replaceTplVars(title, vars)),
+          titleUrl: n.youtube.lastVideoUrl || '#',
+          desc: tplToDiscord(replaceTplVars(desc, vars)),
+          imageUrl: n.youtube.lastVideoThumbnail || (n.youtube.lastVideoId ? 'https://img.youtube.com/vi/' + n.youtube.lastVideoId + '/mqdefault.jpg' : ''),
+          footerText: 'XiaineBot - YouTube',
+          timestamp: n.youtube.lastVideoDate,
+        });
+      }
+
+      function updateKickPreview() {
+        const liveTitle = $('kick-tpl-live-title')?.value || d.kickLiveTitle;
+        const liveDesc = $('kick-tpl-live-desc')?.value || d.kickLiveDesc;
+        const offTitle = $('kick-tpl-off-title')?.value || d.kickOfflineTitle;
+        const offDesc = $('kick-tpl-off-desc')?.value || d.kickOfflineDesc;
+        const mention = $('kick-tpl-mention')?.value || d.kickMention;
+        const kickUser = n.kick.username || 'streamer';
+        const kickUrl = n.kick.channelUrl || 'https://kick.com/' + kickUser;
+        const ev = { title: 'Jugando con la comunidad!', username: kickUser, viewers: '42', category: 'Just Chatting' };
+        if ($('kick-mention-preview')) $('kick-mention-preview').textContent = mention;
+        if ($('kick-live-embed')) $('kick-live-embed').innerHTML = renderDiscordEmbed({
+          accentColor: '#00FF00', title: tplToDiscord(replaceTplVars(liveTitle, ev)), titleUrl: kickUrl,
+          desc: tplToDiscord(replaceTplVars(liveDesc, ev)),
+          fields: [{ name: '👁️ Espectadores', value: ev.viewers, inline: true }, { name: '🎮 Categoria', value: ev.category, inline: true }, { name: '🔗 Link', value: '<a href="' + esc(kickUrl) + '" target="_blank" style="color:#00a8fc">Ver stream</a>', inline: false }],
+          footerText: 'XiaineBot - Kick',
+        });
+        if ($('kick-off-embed')) $('kick-off-embed').innerHTML = renderDiscordEmbed({
+          accentColor: '#808080', title: tplToDiscord(replaceTplVars(offTitle, ev)), titleUrl: kickUrl,
+          desc: tplToDiscord(replaceTplVars(offDesc, ev)),
+          fields: [{ name: '🔗 Canal', value: '<a href="' + esc(kickUrl) + '" target="_blank" style="color:#00a8fc">Visitar canal</a>', inline: false }],
+          footerText: 'XiaineBot - Kick',
+        });
+      }
+
+      ['yt-tpl-title', 'yt-tpl-desc', 'yt-tpl-mention'].forEach(id => { if ($(id)) $(id).addEventListener('input', updateYtPreview); });
+      ['kick-tpl-live-title', 'kick-tpl-live-desc', 'kick-tpl-off-title', 'kick-tpl-off-desc', 'kick-tpl-mention'].forEach(id => { if ($(id)) $(id).addEventListener('input', updateKickPreview); });
+
+      // ── Save / Reset ──
+      if ($('yt-save-tpl')) $('yt-save-tpl').onclick = async () => {
+        try { await api.put('/notifications/templates', { ytTitle: $('yt-tpl-title').value, ytDesc: $('yt-tpl-desc').value, ytMention: $('yt-tpl-mention').value }); toast('Plantillas de YouTube guardadas'); } catch (e) { toast(e.message, 'error'); }
+      };
+      if ($('yt-reset-tpl')) $('yt-reset-tpl').onclick = () => {
+        $('yt-tpl-title').value = d.ytTitle; $('yt-tpl-desc').value = d.ytDesc; $('yt-tpl-mention').value = d.ytMention;
+        updateYtPreview(); toast('Restaurado a valores por defecto (guarda para aplicar)', 'info');
+      };
+      if ($('kick-save-tpl')) $('kick-save-tpl').onclick = async () => {
+        try { await api.put('/notifications/templates', { kickLiveTitle: $('kick-tpl-live-title').value, kickLiveDesc: $('kick-tpl-live-desc').value, kickOfflineTitle: $('kick-tpl-off-title').value, kickOfflineDesc: $('kick-tpl-off-desc').value, kickMention: $('kick-tpl-mention').value }); toast('Plantillas de Kick guardadas'); } catch (e) { toast(e.message, 'error'); }
+      };
+      if ($('kick-reset-tpl')) $('kick-reset-tpl').onclick = () => {
+        $('kick-tpl-live-title').value = d.kickLiveTitle; $('kick-tpl-live-desc').value = d.kickLiveDesc; $('kick-tpl-off-title').value = d.kickOfflineTitle; $('kick-tpl-off-desc').value = d.kickOfflineDesc; $('kick-tpl-mention').value = d.kickMention;
+        updateKickPreview(); toast('Restaurado a valores por defecto (guarda para aplicar)', 'info');
+      };
+
+      // ── Force check buttons ──
+      $('yt-check').onclick = async () => { $('yt-check').disabled = true; try { await api.post('/notifications/youtube'); toast('YouTube verificado'); loadNotifications(); } catch (e) { toast(e.message, 'error'); $('yt-check').disabled = false; } };
+      $('kick-check').onclick = async () => { $('kick-check').disabled = true; try { await api.post('/notifications/kick'); toast('Kick verificado'); loadNotifications(); } catch (e) { toast(e.message, 'error'); $('kick-check').disabled = false; } };
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Messages ──
+  let msgChannelsLoaded = false;
+  async function loadMessages() {
+    if (!msgChannelsLoaded) {
+      const sel = $('msg-channel');
+      sel.innerHTML = '<option value="">Cargando canales...</option>';
+      try { const channels = await api.get('/channels'); sel.innerHTML = '<option value="">Seleccionar canal</option>' + channels.map(c => '<option value="' + c.id + '">#' + esc(c.name) + '</option>').join(''); msgChannelsLoaded = true; } catch { sel.innerHTML = '<option value="">Error cargando canales</option>'; }
+    }
+  }
+
+  // ── Images ──
+  let imgCatFilter = 'all';
+  async function loadImages() {
+    const grid = $('img-grid');
+    const filterEl = $('img-cat-filter');
+    grid.innerHTML = '<div class="loading">Cargando...</div>';
+    try {
+      const images = await api.get('/images');
+      const entries = Object.values(images);
+      const categories = ['all', ...new Set(entries.map(e => e.category))];
+      filterEl.innerHTML = categories.map(c => '<button class="chip ' + (imgCatFilter === c ? 'active' : '') + '" data-cat="' + esc(c) + '">' + (c === 'all' ? 'Todas' : esc(c)) + '</button>').join('');
+      filterEl.querySelectorAll('.chip').forEach(ch => ch.onclick = () => { imgCatFilter = ch.dataset.cat; loadImages(); });
+      const filtered = imgCatFilter === 'all' ? entries : entries.filter(e => e.category === imgCatFilter);
+      grid.innerHTML = filtered.map(img => '<div class="img-card"><img class="img-preview" src="' + esc(img.url) + '" alt="' + esc(img.label) + '" onerror="this.style.background=\'var(--bg-elevated)\';this.alt=\'Error\'"><div class="img-body"><div class="img-label">' + esc(img.label) + (img.isCustom ? '<span class="img-custom-badge">Personalizada</span>' : '') + '</div><div class="img-cat">' + esc(img.category) + '</div><div class="img-actions"><button class="btn btn-ghost btn-sm" data-img-edit="' + esc(img.key) + '">Cambiar</button>' + (img.isCustom ? '<button class="btn btn-danger btn-sm" data-img-reset="' + esc(img.key) + '">Restaurar</button>' : '') + '</div></div></div>').join('') || '<div class="loading">No hay imagenes en esta categoria</div>';
+      grid.querySelectorAll('[data-img-edit]').forEach(b => b.onclick = () => editImage(b.dataset.imgEdit, images));
+      grid.querySelectorAll('[data-img-reset]').forEach(b => b.onclick = async () => { try { await api.post('/images/' + b.dataset.imgReset + '/reset'); toast('Imagen restaurada'); loadImages(); } catch (e) { toast(e.message, 'error'); } });
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  function editImage(key, images) {
+    const img = images[key];
+    if (!img) return;
+    openModal('Cambiar imagen: ' + img.label, '<div class="form-group"><label>URL actual</label><input type="text" value="' + esc(img.url) + '" readonly></div><div class="form-group"><label>Nueva URL</label><input type="url" id="img-new-url" placeholder="https://..."></div><div class="form-group"><label>Vista previa</label><img id="img-preview-modal" src="' + esc(img.url) + '" style="width:100%;max-height:260px;object-fit:contain;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)"></div>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Guardar', cls: 'btn-primary', fn: async () => { const url = $('img-new-url').value.trim(); if (!url) { toast('Ingresa una URL', 'error'); return; } try { await api.put('/images/' + key, { url }); closeModal(); toast('Imagen actualizada'); loadImages(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+    $('img-new-url').addEventListener('input', () => { const url = $('img-new-url').value.trim(); if (url) $('img-preview-modal').src = url; });
+  }
+
+  // ── Config ──
+  async function loadConfig() {
+    const grid = $('config-grid');
+    try {
+      const [c, channels, roles] = await Promise.all([api.get('/config'), api.get('/channels'), api.get('/guild-roles')]);
+      const channelOpts = (selected) => '<option value="">Sin configurar</option>' + channels.map(ch => '<option value="' + ch.id + '"' + (ch.id === selected ? ' selected' : '') + '>#' + esc(ch.name) + '</option>').join('');
+      const roleOpts = (selected) => '<option value="">Sin configurar</option>' + roles.map(r => '<option value="' + r.id + '"' + (r.id === selected ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
+
+      grid.innerHTML =
+        '<div class="config-section"><h3>Servidor</h3><div class="config-row"><span class="config-key">Guild</span><span class="config-val">' + esc(c.guild.name || '---') + ' (' + esc(c.guild.id || '') + ')</span></div></div>' +
+        '<div class="config-section"><h3>Canales</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Selecciona en que canal de texto aparece cada tipo de notificacion del bot.</p>' +
+        '<div class="config-row"><span class="config-key">Reglas</span><select class="form-select" data-ch="rules" style="max-width:220px">' + channelOpts(c.channels.rules?.id) + '</select></div>' +
+        '<div class="config-row"><span class="config-key">Bienvenida</span><select class="form-select" data-ch="welcome" style="max-width:220px">' + channelOpts(c.channels.welcome?.id) + '</select></div>' +
+        '<div class="config-row"><span class="config-key">Notificaciones</span><select class="form-select" data-ch="notifications" style="max-width:220px">' + channelOpts(c.channels.notifications?.id) + '</select></div>' +
+        '<div class="config-row"><span class="config-key">Streams</span><select class="form-select" data-ch="streams" style="max-width:220px">' + channelOpts(c.channels.streams?.id) + '</select></div>' +
+        '<div class="config-row"><span class="config-key">Logs</span><select class="form-select" data-ch="logs" style="max-width:220px">' + channelOpts(c.channels.logs?.id) + '</select></div>' +
+        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-channels">Guardar canales</button></div></div>' +
+        '<div class="config-section"><h3>Roles</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Rol que se menciona cuando el bot envia notificaciones.</p>' +
+        '<div class="config-row"><span class="config-key">Notificaciones</span><select class="form-select" data-role="notifications" style="max-width:220px">' + roleOpts(c.roles?.notifications?.id) + '</select></div>' +
+        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-roles">Guardar roles</button></div></div>' +
+        '<div class="config-section"><h3>Integraciones</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">IDs de los canales externos para las notificaciones automaticas.</p>' +
+        '<div class="config-row"><span class="config-key">YouTube Channel ID</span><input type="text" id="cfg-yt" class="form-input" style="max-width:280px" value="' + esc(c.integrations?.youtubeChannelId || '') + '" placeholder="UCxxxxxx"></div>' +
+        '<div class="config-row"><span class="config-key">Kick Username</span><input type="text" id="cfg-kick" class="form-input" style="max-width:280px" value="' + esc(c.integrations?.kickUsername || '') + '" placeholder="xiaine"></div>' +
+        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-integrations">Guardar integraciones</button></div></div>' +
+        '<div class="config-section"><h3>Funcionalidades</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Activa o desactiva cada modulo del bot para este servidor.</p>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="welcome"' + (c.features?.welcome !== false ? ' checked' : '') + '> Bienvenida</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="rules"' + (c.features?.rules !== false ? ' checked' : '') + '> Reglas</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="levels"' + (c.features?.levels !== false ? ' checked' : '') + '> Niveles/XP</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="youtube"' + (c.features?.youtube ? ' checked' : '') + '> YouTube</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="kick"' + (c.features?.kick ? ' checked' : '') + '> Kick</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="streams"' + (c.features?.streams !== false ? ' checked' : '') + '> Streams</label></div>' +
+        '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="activity"' + (c.features?.activity !== false ? ' checked' : '') + '> Estadisticas</label></div>' +
+        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-features">Guardar funcionalidades</button></div></div>';
+
+      $('save-channels').onclick = async () => { const ch = {}; grid.querySelectorAll('[data-ch]').forEach(s => { ch[s.dataset.ch] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { channels: ch }); toast('Canales guardados'); } catch (e) { toast(e.message, 'error'); } };
+      $('save-roles').onclick = async () => { const r = {}; grid.querySelectorAll('[data-role]').forEach(s => { r[s.dataset.role] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { roles: r }); toast('Roles guardados'); } catch (e) { toast(e.message, 'error'); } };
+      $('save-integrations').onclick = async () => { try { await api.put('/servers/' + api.guildId + '/config', { integrations: { youtubeChannelId: $('cfg-yt').value.trim() || null, kickUsername: $('cfg-kick').value.trim() || null } }); toast('Integraciones guardadas'); } catch (e) { toast(e.message, 'error'); } };
+      $('save-features').onclick = async () => { const feat = {}; grid.querySelectorAll('[data-feat]').forEach(cb => { feat[cb.dataset.feat] = cb.checked; }); try { await api.put('/servers/' + api.guildId + '/config', { features: feat }); toast('Funcionalidades guardadas'); } catch (e) { toast(e.message, 'error'); } };
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Servers ──
+  async function loadServers() {
+    const grid = $('srv-grid');
+    grid.innerHTML = '<div class="loading">Cargando...</div>';
+    try {
+      serversList = await api.get('/servers');
+      populateServerPicker();
+      if (!serversList.length) { grid.innerHTML = '<div class="loading">No hay servidores conectados.</div>'; return; }
+      grid.innerHTML = serversList.map(s => {
+        const iconSrc = s.icon || '';
+        const statusDot = s.connected ? 'dot-green' : 'dot-red';
+        const statusText = s.connected ? 'Conectado' : 'Desconectado';
+        const dateStr = s.joinedAt ? new Date(s.joinedAt).toLocaleDateString('es-AR') : '---';
+        return '<div class="srv-card">' +
+          (iconSrc ? '<img class="srv-icon" src="' + esc(iconSrc) + '" alt="">' : '<div class="srv-icon" style="display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--text-dim)">' + esc(s.name.charAt(0)) + '</div>') +
+          '<div class="srv-info"><div class="srv-name">' + esc(s.name) + '</div><div class="srv-meta"><span class="srv-status"><span class="dot ' + statusDot + '"></span> ' + statusText + '</span> &middot; ' + (s.memberCount || 0) + ' miembros &middot; Desde ' + dateStr + '</div><div class="srv-meta" style="font-family:monospace;font-size:11px;color:var(--text-dim)">' + esc(s.guildId) + '</div><div class="srv-actions">' +
+          (s.connected ? '<button class="btn btn-primary btn-sm" data-srv-config="' + s.guildId + '">Configurar</button>' : '') +
+          '<button class="btn btn-ghost btn-sm" data-srv-detail="' + s.guildId + '">Detalles</button>' +
+          (s.connected ? '<button class="btn btn-danger btn-sm" data-srv-deactivate="' + s.guildId + '">Desactivar</button>' : '') +
+          '</div></div></div>';
+      }).join('');
+
+      grid.querySelectorAll('[data-srv-config]').forEach(b => b.onclick = () => { api.guildId = b.dataset.srvConfig; $('server-select').value = api.guildId; sessionStorage.setItem('xb_guild', api.guildId); msgChannelsLoaded = false; navigate('config'); });
+      grid.querySelectorAll('[data-srv-detail]').forEach(b => b.onclick = () => showServerDetail(b.dataset.srvDetail));
+      grid.querySelectorAll('[data-srv-deactivate]').forEach(b => b.onclick = () => { const srv = serversList.find(s => s.guildId === b.dataset.srvDeactivate); openModal('Desactivar servidor', '<p style="color:var(--text-sec)">Se desactivara la configuracion de <strong style="color:var(--text)">' + esc(srv?.name || b.dataset.srvDeactivate) + '</strong>. El bot seguira en el servidor pero no procesara eventos.</p>', [{ label: 'Cancelar', cls: 'btn-ghost', fn: closeModal }, { label: 'Desactivar', cls: 'btn-danger', fn: async () => { try { await api.del('/servers/' + b.dataset.srvDeactivate); closeModal(); toast('Servidor desactivado'); loadServers(); } catch (e) { toast(e.message, 'error'); } }}]); });
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  async function showServerDetail(guildId) {
+    try {
+      const s = await api.get('/servers/' + guildId);
+      const chNames = Object.entries(s.channels || {}).filter(([_, v]) => v).map(([k, v]) => '<div class="config-row"><span class="config-key">' + esc(k) + '</span><span class="config-val">' + esc(v) + '</span></div>').join('') || '<div style="color:var(--text-dim);padding:6px">Sin canales configurados</div>';
+      const feats = Object.entries(s.features || {}).map(([k, v]) => '<span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;margin:2px;' + (v ? 'background:var(--green-soft);color:var(--green)' : 'background:var(--red-soft);color:var(--red)') + '">' + esc(k) + '</span>').join('');
+      openModal(s.name || guildId, '<div style="margin-bottom:14px"><strong>Guild ID:</strong> <span style="font-family:monospace;color:var(--accent-h)">' + esc(guildId) + '</span></div><div style="margin-bottom:14px"><strong>Miembros:</strong> ' + (s.memberCount || 0) + '</div><div style="margin-bottom:14px"><strong>Estado:</strong> ' + (s.connected ? '<span style="color:var(--green)">Conectado</span>' : '<span style="color:var(--red)">Desconectado</span>') + '</div><div style="margin-bottom:14px"><strong>Canales:</strong></div>' + chNames + '<div style="margin-bottom:8px;margin-top:14px"><strong>Funcionalidades:</strong></div><div>' + feats + '</div><div style="margin-top:14px"><strong>YouTube:</strong> ' + esc(s.integrations?.youtubeChannelId || '---') + '</div><div><strong>Kick:</strong> ' + esc(s.integrations?.kickUsername || '---') + '</div>', [{ label: 'Cerrar', cls: 'btn-ghost', fn: closeModal }]);
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  // ── Slash Commands ──
+  async function loadSlashCmds() {
+    const grid = $('cmds-grid');
+    grid.innerHTML = '<div class="loading">Cargando comandos...</div>';
+    try {
+      const data = await api.get('/commands');
+      let html = '<div class="config-section"><h3>Comandos del Bot</h3>';
+      for (const cmd of data.commands) {
+        const icon = cmd.status === 'installed' ? '<span class="dot dot-green"></span>' : cmd.status === 'missing' ? '<span class="dot dot-red"></span>' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>';
+        const badge = cmd.type ? '<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-h);margin-left:6px">' + cmd.type + '</span>' : '';
+        const statusText = cmd.status === 'installed' ? 'Instalado' + badge : cmd.status === 'missing' ? 'No registrado' : 'Error: ' + (cmd.error || '');
+        html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">/' + esc(cmd.name) + '</span></div><div style="text-align:right"><span style="color:var(--text-sec);font-size:13px">' + esc(cmd.description || '') + '</span><div style="font-size:12px;color:var(--text-sec)">' + statusText + '</div></div></div>';
+      }
+      html += '</div>';
+      if (data.error) html += '<div style="color:var(--yellow);font-size:13px;margin-top:8px">&#9888; ' + esc(data.error) + '</div>';
+      grid.innerHTML = html;
+    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Setup Wizard ──
+  async function loadSetupPreview() {
+    const preview = $('setup-preview');
+    preview.innerHTML = '<div class="loading">Cargando vista previa...</div>';
+    try {
+      const data = await api.get('/setup/preview');
+      let html = '<div class="config-section"><h3>Vista previa: ' + esc(data.serverName) + '</h3>';
+      for (const item of data.preview) {
+        const icon = item.pending ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>' : '<span class="dot dot-green"></span>';
+        html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">' + esc(item.stage) + '</span></div><span style="color:var(--text-sec);font-size:13px">' + esc(item.action) + '</span></div>';
+      }
+      html += '</div>';
+      preview.innerHTML = html;
+    } catch (e) { preview.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  async function runSetup() {
+    const results = $('setup-results');
+    results.innerHTML = '<div class="loading">Ejecutando configuracion... Esto puede tardar unos segundos.</div>';
+    try {
+      const data = await api.post('/setup/run');
+      let html = '<div class="stats-grid" style="margin-bottom:16px">';
+      html += '<div class="stat-card green"><div class="stat-label">Completado</div><div class="stat-value">' + data.summary.ok + '</div></div>';
+      html += '<div class="stat-card yellow"><div class="stat-label">Advertencia</div><div class="stat-value">' + data.summary.warning + '</div></div>';
+      html += '<div class="stat-card red"><div class="stat-label">Error</div><div class="stat-value">' + data.summary.error + '</div></div>';
+      html += '<div class="stat-card"><div class="stat-label">Omitido</div><div class="stat-value">' + data.summary.skipped + '</div></div>';
+      html += '</div>';
+      for (const stage of data.stages) {
+        const stageIcon = stage.status === 'ok' ? '&#10003;' : stage.status === 'warning' ? '&#9888;' : stage.status === 'error' ? '&#10007;' : '&#9654;';
+        const stageColor = stage.status === 'ok' ? 'var(--green)' : stage.status === 'warning' ? 'var(--yellow)' : stage.status === 'error' ? 'var(--red)' : 'var(--text-dim)';
+        html += '<div class="config-section"><h3><span style="color:' + stageColor + '">' + stageIcon + '</span> ' + esc(stage.name) + '</h3>';
+        for (const d of stage.details) {
+          if (d.check) {
+            const icon = d.ok ? '<span class="dot dot-green"></span>' : '<span class="dot dot-red"></span>';
+            html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">' + esc(d.check) + '</span></div><span style="color:var(--text-sec);font-size:13px">' + esc(d.detail || (d.ok ? 'OK' : 'Fallo')) + '</span></div>';
+          } else if (d.role) {
+            const icon = d.action === 'created' ? '<span class="dot dot-green"></span>' : d.action === 'exists' ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)"></span>' : '<span class="dot dot-red"></span>';
+            const label = d.action === 'created' ? 'Creado' : d.action === 'exists' ? 'Ya existia' : d.action === 'no_permission' ? 'Sin permisos' : 'Error: ' + (d.error || '');
+            html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">' + esc(d.role) + '</span></div><span style="color:var(--text-sec);font-size:13px">' + esc(label) + '</span></div>';
+          } else if (d.total !== undefined) {
+            html += '<div class="config-row"><span class="config-key">Usuarios procesados</span><span style="color:var(--text-sec);font-size:13px">' + d.total + ' miembros: ' + d.created + ' nuevos, ' + d.existing + ' existentes, ' + d.updated + ' actualizados</span></div>';
+          } else if (d.action) {
+            const icon = d.action === 'published' || d.action === 'exists' ? '<span class="dot dot-green"></span>' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>';
+            const label = d.action === 'published' ? 'Mensaje publicado' : d.action === 'exists' ? 'Mensaje existente' : d.action === 'no_channel' ? d.message : d.action === 'disabled' ? d.message : 'Error: ' + (d.error || d.message || '');
+            html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">' + esc(label) + '</span></div></div>';
+          } else if (d.status) {
+            const icon = d.status === 'ok' ? '<span class="dot dot-green"></span>' : '<span class="dot dot-red"></span>';
+            const extra = d.live !== undefined ? (d.live ? ' — EN VIVO' : ' — Offline') : '';
+            html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">Estado: ' + d.status + extra + '</span></div>';
+            if (d.error) html += '<span style="color:var(--text-sec);font-size:13px">' + esc(d.error) + '</span>';
+            html += '</div>';
+          }
+        }
+        html += '</div>';
+      }
+      html += '<div style="color:var(--text-dim);font-size:12px;margin-top:12px;text-align:right">Ejecutado: ' + new Date(data.timestamp).toLocaleString('es-AR') + '</div>';
+      html += '<div style="margin-top:16px;display:flex;gap:8px"><button class="btn btn-ghost" onclick="loadSetupPreview()">Actualizar vista previa</button><button class="btn btn-primary" onclick="runSetup()">Ejecutar de nuevo</button></div>';
+      results.innerHTML = html;
+      loadSetupPreview();
+    } catch (e) { results.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+  window.loadSetupPreview = loadSetupPreview;
+  window.runSetup = runSetup;
+
+  // ── Rules Editor ──
+  async function loadRulesEditor() {
+    const editor = $('rules-editor');
+    editor.innerHTML = '<div class="loading">Cargando configuracion de reglas...</div>';
+    try {
+      const data = await api.get('/setup/rules');
+      let html = '<div class="config-section"><h3>Texto de las reglas</h3>';
+      html += '<p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Este texto se muestra en el embed de reglas que el bot publica en el canal de reglas.</p>';
+      html += '<div class="form-group"><textarea class="form-textarea" id="rules-text" style="min-height:260px;font-size:13px;line-height:1.6">' + esc(data.text) + '</textarea></div>';
+      html += '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="save-rules-text">Guardar texto</button>';
+      html += '<button class="btn btn-ghost btn-sm" id="reset-rules-text">Restaurar texto por defecto</button></div></div>';
+
+      html += '<div class="config-section"><h3>Imagen de las reglas</h3>';
+      html += '<p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Imagen que aparece en la parte superior del mensaje de reglas.</p>';
+      html += '<div class="form-group"><label>URL de la imagen</label><input type="url" class="form-input" id="rules-img-url" value="' + esc(data.imageUrl) + '" placeholder="https://..."></div>';
+      html += '<div style="margin-bottom:12px"><img id="rules-img-preview" src="' + esc(data.imageUrl) + '" style="width:100%;max-height:300px;object-fit:contain;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)"></div>';
+      html += '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="save-rules-img">Guardar imagen</button>';
+      html += '<button class="btn btn-ghost btn-sm" id="reset-rules-img">Restaurar imagen por defecto</button></div></div>';
+
+      html += '<div class="config-section"><h3>Vista previa del mensaje</h3>';
+      html += '<p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Asi se vera el mensaje de reglas en Discord (aproximado).</p>';
+      html += '<div class="rules-preview" id="rules-preview-box"><img src="' + esc(data.imageUrl) + '" alt="Imagen de reglas"><div style="border-left:4px solid #9d2c2d;padding:12px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:var(--bg-elevated)"><div style="font-weight:700;margin-bottom:8px">&#128213; | REGLAS GENERALES</div><div class="rules-text">' + esc(data.text) + '</div></div></div></div>';
+
+      editor.innerHTML = html;
+
+      $('rules-img-url').addEventListener('input', () => { const u = $('rules-img-url').value.trim(); if (u) $('rules-img-preview').src = u; });
+      $('save-rules-text').onclick = async () => { try { await api.put('/setup/rules', { text: $('rules-text').value }); toast('Texto de reglas guardado'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
+      $('reset-rules-text').onclick = () => { $('rules-text').value = data.defaultText; toast('Texto restaurado (guarda para aplicar)', 'info'); };
+      $('save-rules-img').onclick = async () => { try { await api.put('/setup/rules', { imageUrl: $('rules-img-url').value }); toast('Imagen de reglas guardada'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
+      $('reset-rules-img').onclick = () => { $('rules-img-url').value = data.defaultImageUrl; $('rules-img-preview').src = data.defaultImageUrl; toast('Imagen restaurada (guarda para aplicar)', 'info'); };
+    } catch (e) { editor.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Diagnostics ──
+  async function loadDiagnostics() {
+    const summary = $('diag-summary');
+    const results = $('diag-results');
+    summary.innerHTML = '<div class="loading">Ejecutando diagnostico...</div>';
+    results.innerHTML = '';
+    try {
+      const d = await api.get('/diagnostics');
+      const counts = { ok: 0, warning: 0, error: 0, unconfigured: 0 };
+      d.checks.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
+      summary.innerHTML =
+        '<div class="stat-card green"><div class="stat-label">Operativo</div><div class="stat-value">' + counts.ok + '</div></div>' +
+        '<div class="stat-card yellow"><div class="stat-label">Advertencia</div><div class="stat-value">' + counts.warning + '</div></div>' +
+        '<div class="stat-card red"><div class="stat-label">Error</div><div class="stat-value">' + counts.error + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Sin configurar</div><div class="stat-value">' + counts.unconfigured + '</div></div>';
+      const modules = {};
+      d.checks.forEach(c => { if (!modules[c.module]) modules[c.module] = []; modules[c.module].push(c); });
+      let html = '';
+      for (const [mod, checks] of Object.entries(modules)) {
+        html += '<div class="config-section"><h3>' + esc(mod) + '</h3>';
+        for (const c of checks) {
+          const icon = c.status === 'ok' ? '<span class="dot dot-green"></span>' : c.status === 'warning' ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>' : c.status === 'error' ? '<span class="dot dot-red"></span>' : '<span class="dot dot-gray"></span>';
+          html += '<div class="config-row" style="flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px;min-width:200px">' + icon + ' <span class="config-key">' + esc(c.name) + '</span></div><div style="flex:1;min-width:200px;text-align:right"><span style="color:var(--text-sec);font-size:13px">' + esc(c.detail || '') + '</span>';
+          if (c.fix) html += '<div style="font-size:12px;color:var(--yellow);margin-top:2px">&#128161; ' + esc(c.fix) + '</div>';
+          html += '</div></div>';
+        }
+        html += '</div>';
+      }
+      html += '<div style="color:var(--text-dim);font-size:12px;margin-top:12px;text-align:right">Ultima ejecucion: ' + new Date(d.timestamp).toLocaleString('es-AR') + ' &middot; Ping: ' + d.botPing + 'ms &middot; Uptime: ' + formatUptime(d.botUptime) + '</div>';
+      results.innerHTML = html;
+    } catch (e) { summary.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  // ── Events ──
+  $('login-btn').addEventListener('click', login);
+  $('login-key').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  $('logout-btn').addEventListener('click', logout);
+  $('modal-close').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+  $('hamburger').addEventListener('click', () => { $('sidebar').classList.toggle('open'); $('overlay').classList.toggle('show'); });
+  $('overlay').addEventListener('click', closeSidebar);
+  document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => navigate(item.dataset.section)));
+
+  $('server-select').addEventListener('change', () => {
+    api.guildId = $('server-select').value;
+    sessionStorage.setItem('xb_guild', api.guildId);
+    msgChannelsLoaded = false;
+    navigate(currentSection);
+  });
+
+  $('user-search-btn').addEventListener('click', () => { usersSearch = $('user-search').value.trim(); usersPage = 1; loadUsers(); });
+  $('user-search').addEventListener('keydown', e => { if (e.key === 'Enter') { usersSearch = $('user-search').value.trim(); usersPage = 1; loadUsers(); } });
+  $('msg-content').addEventListener('input', () => { $('msg-chars').textContent = $('msg-content').value.length; });
+  $('msg-send-btn').addEventListener('click', async () => {
+    const ch = $('msg-channel').value, content = $('msg-content').value.trim();
+    if (!ch) { toast('Selecciona un canal', 'error'); return; }
+    if (!content) { toast('Escribe un mensaje', 'error'); return; }
+    $('msg-send-btn').disabled = true;
+    try { await api.post('/channels/' + ch + '/message', { content }); toast('Mensaje enviado'); $('msg-content').value = ''; $('msg-chars').textContent = '0'; }
+    catch (e) { toast(e.message, 'error'); }
+    finally { $('msg-send-btn').disabled = false; }
+  });
+
+  $('stream-new-btn').addEventListener('click', newStreamModal);
+
+  document.querySelectorAll('#activity-range .chip').forEach(chip => {
+    chip.addEventListener('click', () => { activityDays = Number(chip.dataset.days); document.querySelectorAll('#activity-range .chip').forEach(c => c.classList.toggle('active', c === chip)); loadActivity(); });
+  });
+
+  $('img-reset-all').addEventListener('click', () => {
+    openModal('Restaurar todas las imagenes', '<p style="color:var(--text-sec)">Se restauraran todas las imagenes a sus valores predeterminados.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Restaurar todas', cls: 'btn-danger', fn: async () => { try { await api.post('/images/reset-all'); closeModal(); toast('Imagenes restauradas'); loadImages(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  });
+
+  $('srv-invite-btn').addEventListener('click', async () => {
+    try {
+      const data = await api.get('/servers/invite');
+      window.open(data.url, '_blank');
+    } catch (e) { toast(e.message, 'error'); }
+  });
+
+  $('srv-refresh-btn').addEventListener('click', loadServers);
+
+  $('cmds-sync-btn').addEventListener('click', async () => {
+    $('cmds-sync-btn').disabled = true;
+    try { const data = await api.post('/commands/sync'); const synced = data.results.filter(r => r.status === 'synced').length; toast(synced + ' comando(s) sincronizado(s)'); loadSlashCmds(); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { $('cmds-sync-btn').disabled = false; }
+  });
+  $('cmds-refresh-btn').addEventListener('click', loadSlashCmds);
+
+  $('setup-run-btn').addEventListener('click', () => {
+    openModal('Aplicar configuracion por defecto', '<p style="color:var(--text-sec)">Se ejecutara el proceso completo de configuracion inicial para este servidor:</p><ul style="color:var(--text-sec);font-size:14px;margin:12px 0;padding-left:20px"><li>Diagnostico de permisos</li><li>Creacion de roles faltantes</li><li>Registro de usuarios en base de datos</li><li>Publicacion de reglas</li><li>Verificacion de YouTube y Kick</li></ul><p style="color:var(--yellow);font-size:13px">&#9888; Los datos existentes NO se modificaran ni eliminaran.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Ejecutar', cls: 'btn-primary', fn: () => { closeModal(); runSetup(); } },
+    ]);
+  });
+  $('setup-preview-btn').addEventListener('click', loadSetupPreview);
+
+  $('roles-create-missing').addEventListener('click', () => {
+    openModal('Crear roles faltantes', '<p style="color:var(--text-sec)">Se crearan automaticamente todos los roles que no existan en el servidor. Los roles ya existentes no se modificaran.</p><p style="color:var(--yellow);font-size:13px;margin-top:8px">&#9888; Puede que necesites reordenar la jerarquia de roles en Discord.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Crear roles', cls: 'btn-primary', fn: async () => { closeModal(); try { const data = await api.post('/roles/create-missing'); const created = data.results.filter(r => r.status === 'created').length; toast(created > 0 ? created + ' rol(es) creado(s)' : 'Todos los roles ya existian'); loadRoles(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  });
+  $('roles-refresh').addEventListener('click', loadRoles);
+
+  $('diag-run-btn').addEventListener('click', loadDiagnostics);
+  $('diag-create-roles-btn').addEventListener('click', () => {
+    openModal('Crear roles faltantes', '<p style="color:var(--text-sec)">Se crearan automaticamente todos los roles que no existan en el servidor.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Crear roles', cls: 'btn-primary', fn: async () => { closeModal(); try { const data = await api.post('/roles/create-missing'); const created = data.results.filter(r => r.status === 'created').length; toast(created > 0 ? created + ' rol(es) creado(s)' : 'Todos los roles ya existian', created > 0 ? 'success' : 'info'); loadDiagnostics(); } catch (e) { toast(e.message, 'error'); } }},
+    ]);
+  });
+
+  // ── Init ──
+  const savedServer = sessionStorage.getItem('xb_server');
+  if (savedServer) $('login-server').value = savedServer;
+  const saved = sessionStorage.getItem('xb_token');
+  if (saved) {
+    api.token = saved;
+    api.baseUrl = savedServer || '';
+    api.get('/auth').then(() => initDashboard()).catch(() => { sessionStorage.removeItem('xb_token'); });
+  }
+})();
+</script>
+</body>
+</html>

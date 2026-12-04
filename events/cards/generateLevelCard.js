@@ -6,8 +6,6 @@ const fs = require("fs");
 const fontPath = path.resolve(__dirname, "../../fonts/MorrisRoman-Black.ttf");
 registerFont(fontPath, { family: 'MorrisRoman' });
 
-const roles = require('../../utils/roles/rolesPorNivel.js');
-
 async function generateLevelCard(usuario) {
   const width = 480;
   const height = 670;
@@ -33,7 +31,11 @@ async function generateLevelCard(usuario) {
       }
     } catch (e) {
       console.warn("⚠️ No se pudo cargar la imagen del rol. Usando fondo por defecto.");
-      fondo = await loadImage(path.join(__dirname, "../../images/card-1.png"));
+      const fallback = createCanvas(width, height);
+      const fCtx = fallback.getContext("2d");
+      fCtx.fillStyle = "#1a1a2e";
+      fCtx.fillRect(0, 0, width, height);
+      fondo = fallback;
     }
 
     ctx.drawImage(fondo, 0, 0, width, height);

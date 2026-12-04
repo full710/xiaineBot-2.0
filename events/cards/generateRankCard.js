@@ -52,7 +52,15 @@ async function generateRankCard(top) {
       try {
         avatar = await loadImage(avatarURL);
       } catch {
-        avatar = await loadImage(path.join(__dirname, 'default-avatar.png'));
+        const defCanvas = createCanvas(avatarSize, avatarSize);
+        const defCtx = defCanvas.getContext("2d");
+        defCtx.fillStyle = "#333";
+        defCtx.fillRect(0, 0, avatarSize, avatarSize);
+        defCtx.fillStyle = "#888";
+        defCtx.font = "bold 24px sans-serif";
+        defCtx.textAlign = "center";
+        defCtx.fillText("?", avatarSize / 2, avatarSize / 2 + 8);
+        avatar = defCanvas;
       }
 
       const avatarX = 60;

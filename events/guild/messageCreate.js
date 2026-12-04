@@ -2,21 +2,33 @@ const Level = require('../../models/Levels.js');
 const asignarRol = require('../roles/asignarRol.js');
 const generateLevelCard = require("../cards/generateLevelCard.js");
 const { AttachmentBuilder } = require("discord.js");
-
 const { getTopUsers } = require("../../commands/utility/rank.js");
+const rolesPorNivel = require('../../utils/roles/rolesPorNivel.js');
+const { ROLE_MI_GENTE } = require('../../utils/constants.js');
+
+const XP_COOLDOWN_MS = 60_000;
+const xpCooldowns = new Map();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, ts] of xpCooldowns) {
+    if (now - ts > XP_COOLDOWN_MS * 2) xpCooldowns.delete(key);
+  }
+}, 300_000);
 
 module.exports = async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
 
-    const rolMiembro = message.guild.roles.cache.find(r => r.name === "🦖 Mi gente");
+    const rolMiembro = message.guild.roles.cache.find(r => r.name === ROLE_MI_GENTE);
     if (!rolMiembro || !message.member.roles.cache.has(rolMiembro.id)) return;
 
+    const cooldownKey = `${message.author.id}-${message.guild.id}`;
+    const now = Date.now();
+    if (xpCooldowns.has(cooldownKey) && now - xpCooldowns.get(cooldownKey) < XP_COOLDOWN_MS) return;
+    xpCooldowns.set(cooldownKey, now);
+
     const xpAdd = Math.floor(Math.random() * 10) + 5;
-    const top = await getTopUsers(message.guild.id).catch(err => {
-      console.error("❌ Error obteniendo top usuarios:", err);
-      return [];
-    });
 
     let userData = await Level.findOne({ userId: message.author.id, guildId: message.guild.id }).catch(err => {
       console.error("❌ Error buscando datos de usuario en DB:", err);
@@ -40,16 +52,22 @@ module.exports = async (message) => {
       userData.level = (userData.level || 1) + 1;
       userData.xp = 0;
 
+      const newNeededXP = userData.level * 100;
+
       try {
         await asignarRol(message.member, userData.level);
       } catch (err) {
         console.error("❌ Error asignando rol:", err);
       }
 
-      const rolesPorNivel = require('../../utils/roles/rolesPorNivel.js');
       const rango = rolesPorNivel.find(r =>
         userData.level >= r.nivelMin && userData.level <= r.nivelMax
       ) || {};
+
+      const top = await getTopUsers(message.guild.id).catch(err => {
+        console.error("❌ Error obteniendo top usuarios:", err);
+        return [];
+      });
 
       const datosUsuario = {
         nombre: message.member.displayName || message.author.username,
@@ -59,7 +77,7 @@ module.exports = async (message) => {
         }),
         nivel: userData.level,
         xp: userData.xp,
-        xpTotal: neededXP,
+        xpTotal: newNeededXP,
         rank: top.findIndex(u => u.userId === message.author.id) + 1 || "N/A",
         imagenRol: rango.imagen,
         colorRol: rango.color,
@@ -85,6 +103,9 @@ module.exports = async (message) => {
         }
       }
     }
+
+    const currentName = message.member.displayName || message.author.username;
+    if (userData.username !== currentName) userData.username = currentName;
 
     await userData.save().catch(err => {
       console.error("❌ Error guardando datos de usuario:", err);

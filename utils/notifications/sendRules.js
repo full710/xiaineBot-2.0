@@ -6,16 +6,14 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 require("dotenv").config();
-const path = require("path");
 const cards = require('../images/imagesURL.js');
-const { loadImage } = require("canvas");
-const cardReglasUrl = cards['card-reglas']
+const defaultImageUrl = cards['card-reglas'];
 
+module.exports = async (client, serverConfig) => {
+  const channelId = serverConfig?.channels?.rules;
+  if (!channelId) return;
 
-module.exports = async (client) => {
-  const canalReglas = client.channels.cache.get(process.env.CHANNEL_RULES);
-  const attachment = new AttachmentBuilder(cardReglasUrl, { name: "imagen_reglas.jpg" });
-
+  const canalReglas = client.channels.cache.get(channelId);
   if (!canalReglas || typeof canalReglas.send !== "function") return;
 
   const fetchMessages = await canalReglas.messages.fetch({ limit: 10 });
@@ -28,11 +26,16 @@ module.exports = async (client) => {
 
   if (messagesExist) return;
 
+  const imageUrl = serverConfig.rulesImageUrl || defaultImageUrl;
+  const rulesText = serverConfig.rulesText || process.env.REGLAS || 'Reglas del servidor - Por configurar';
+
+  const attachment = new AttachmentBuilder(imageUrl, { name: "imagen_reglas.jpg" });
+
   const embed = new EmbedBuilder()
     .setImage("attachment://imagen_reglas.jpg")
     .setTitle("📕 | REGLAS GENERALES")
     .setColor(0x9d2c2d)
-    .setDescription(process.env.REGLAS);
+    .setDescription(rulesText);
 
   const buttonAcept = new ButtonBuilder()
     .setCustomId("aceptar_reglas")

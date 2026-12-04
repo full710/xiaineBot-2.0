@@ -1,88 +1,126 @@
-const ytch = require("yt-channel-info");
+const https = require("https");
 const { EmbedBuilder } = require("discord.js");
 const LastVideo = require("../../models/LastVideo.js");
-require("dotenv").config();
+const ServerConfig = require("../../models/ServerConfig.js");
 
-async function checkNewVideo(client) {
-  try {
-    console.log("⏱️ Ejecutando chequeo de videos...");
+function fetchYouTubeRSS(channelId) {
+  return new Promise((resolve, reject) => {
+    const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+    https.get(url, (res) => {
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`YouTube RSS status ${res.statusCode}`));
+      }
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => {
+        try {
+          const entries = [];
+          const entryBlocks = data.split("<entry>");
+          for (let i = 1; i < entryBlocks.length; i++) {
+            const block = entryBlocks[i];
+            const videoId = block.match(/<yt:videoId>(.*?)<\/yt:videoId>/)?.[1];
+            const title = block.match(/<title>(.*?)<\/title>/)?.[1];
+            const published = block.match(/<published>(.*?)<\/published>/)?.[1];
+            const author = block.match(/<author>[\s\S]*?<name>(.*?)<\/name>/)?.[1];
+            const thumbnail = block.match(/<media:thumbnail url="(.*?)"/)?.[1];
+            if (videoId) entries.push({ videoId, title: title || "Sin titulo", published, author: author || "Canal", thumbnail });
+          }
+          resolve(entries);
+        } catch (e) {
+          reject(new Error("Error parseando RSS: " + e.message));
+        }
+      });
+    }).on("error", reject);
+  });
+}
 
-    const options = {
-      channelId: process.env.CHANNEL_YT_ID,
-      sortBy: "newest",
-      channelIdType: 0,
-    };
+async function checkNewVideo(client, serverConfig) {
+  const configs = serverConfig
+    ? [serverConfig]
+    : await ServerConfig.find({
+        active: true,
+        "features.youtube": true,
+        "integrations.youtubeChannelId": { $ne: null },
+      });
 
-    const data = await ytch.getChannelVideos(options);
-    const videos = data.items;
-    console.log("📺 Videos obtenidos:", videos.length);
+  const results = [];
 
-    if (videos.length > 0) {
-      const latestVideo = videos[0];
-      console.log("🆕 Último video ID en API:", latestVideo.videoId);
-
-  
-      let doc = await LastVideo.findOne({ guildId: process.env.GUILD_ID });
-
-      if (!doc) {
-        doc = await LastVideo.create({
-          guildId: process.env.GUILD_ID,
-          lastVideoId: latestVideo.videoId,
-        });
-
-        console.log("📌 No había registro, creado nuevo.");
-        return; 
+  for (const config of configs) {
+    const result = { guildId: config.guildId, status: "ok", error: null };
+    try {
+      const ytChannelId = config.integrations?.youtubeChannelId;
+      const notifChannelId = config.channels?.notifications;
+      if (!ytChannelId || !notifChannelId) {
+        result.status = "skipped";
+        result.error = !ytChannelId ? "Sin YouTube Channel ID" : "Sin canal de notificaciones";
+        results.push(result);
+        continue;
       }
 
-      console.log("📝 Último video ID almacenado:", doc.lastVideoId);
+      const entries = await fetchYouTubeRSS(ytChannelId);
+      if (entries.length === 0) {
+        result.status = "ok";
+        result.error = "Sin videos encontrados";
+        results.push(result);
+        continue;
+      }
+
+      const latestVideo = entries[0];
+      let doc = await LastVideo.findOne({ guildId: config.guildId });
+
+      if (!doc) {
+        await LastVideo.create({
+          guildId: config.guildId,
+          lastVideoId: latestVideo.videoId,
+          lastVideoTitle: latestVideo.title,
+          lastVideoThumbnail: latestVideo.thumbnail || `https://img.youtube.com/vi/${latestVideo.videoId}/maxresdefault.jpg`,
+          lastVideoAuthor: latestVideo.author,
+          lastVideoDate: latestVideo.published ? new Date(latestVideo.published) : new Date(),
+        });
+        result.status = "ok";
+        results.push(result);
+        continue;
+      }
 
       if (latestVideo.videoId !== doc.lastVideoId) {
         doc.lastVideoId = latestVideo.videoId;
+        doc.lastVideoTitle = latestVideo.title;
+        doc.lastVideoThumbnail = latestVideo.thumbnail || `https://img.youtube.com/vi/${latestVideo.videoId}/maxresdefault.jpg`;
+        doc.lastVideoAuthor = latestVideo.author;
+        doc.lastVideoDate = latestVideo.published ? new Date(latestVideo.published) : new Date();
         await doc.save();
 
-        const channel = await client.channels.fetch(process.env.CHANNEL_NOT);
+        const channel = await client.channels.fetch(notifChannelId).catch(() => null);
         if (channel) {
+          const t = config.notifTemplates || {};
+          const embedTitle = (t.ytTitle || '🎬 **{title}**').replace(/{title}/g, latestVideo.title).replace(/{author}/g, latestVideo.author);
+          const embedDesc = (t.ytDesc || 'Mira el nuevo contenido de **{author}**').replace(/{title}/g, latestVideo.title).replace(/{author}/g, latestVideo.author);
+          const mention = t.ytMention || '@everyone';
+          const publishedDate = latestVideo.published ? new Date(latestVideo.published) : null;
           const embed = new EmbedBuilder()
             .setColor("#FF0000")
-            .setTitle(`🎬 **${latestVideo.title}**`)
+            .setTitle(embedTitle)
             .setURL(`https://www.youtube.com/watch?v=${latestVideo.videoId}`)
-            .setDescription(
-              `Mirá el nuevo contenido en el canal de **${latestVideo.author}**`
-            )
-            .addFields(
-              {
-                name: "👁️ Visitas",
-                value: latestVideo.viewCountText || "Desconocido",
-                inline: true,
-              },
-              {
-                name: "⏱️ Duración",
-                value: latestVideo.durationText || "Desconocida",
-                inline: true,
-              },
-              {
-                name: "🗓️ Publicado",
-                value: latestVideo.publishedText || "Desconocido",
-                inline: true,
-              }
-            )
-            .setImage(latestVideo.videoThumbnails[2].url)
-            .setTimestamp()
-            .setFooter({ text: "XiaineBot" });
-
-          channel.send({ embeds: [embed], content : '@everyone' });
+            .setDescription(embedDesc)
+            .setImage(latestVideo.thumbnail || `https://img.youtube.com/vi/${latestVideo.videoId}/maxresdefault.jpg`)
+            .setTimestamp(publishedDate || new Date())
+            .setFooter({ text: "XiaineBot - YouTube" });
+          await channel.send({ embeds: [embed], content: mention });
         } else {
-          console.warn("⚠️ Canal no encontrado");
+          result.status = "warning";
+          result.error = `Canal ${notifChannelId} no accesible`;
         }
-      } else {
-        console.log("✅ Ya se notificó este video");
       }
-    } else {
-      console.log("❌ No se encontraron videos");
+    } catch (error) {
+      result.status = "error";
+      result.error = error.message;
+      console.error(`❌ Error comprobando YT para ${config.guildId}:`, error.message);
     }
-  } catch (error) {
-    console.error("❌ Error comprobando canal", error);
+    results.push(result);
   }
+
+  return results;
 }
 
 module.exports = checkNewVideo;

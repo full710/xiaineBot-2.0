@@ -1,35 +1,35 @@
-const Level = require("../models/Levels.js"); // ajusta ruta si hace falta
+const Level = require("../models/Levels.js");
+const { ROLE_MI_GENTE, ROLE_FOSIL } = require('../utils/constants.js');
 
 async function asignarRolesYBD(guild) {
-  const rolMiGente = guild.roles.cache.find((r) => r.name === "🦖 Mi gente");
-  const rolFosil = guild.roles.cache.find((r) => r.name === "☠️ Fósil");
+  const rolMiGente = guild.roles.cache.find((r) => r.name === ROLE_MI_GENTE);
+  const rolFosil = guild.roles.cache.find((r) => r.name === ROLE_FOSIL);
 
-  if (!rolMiGente || !rolFosil) {
-    console.error("❌ No se encontraron los roles necesarios.");
-    return;
+  if (!rolMiGente) {
+    console.warn(`⚠️ Rol "${ROLE_MI_GENTE}" no encontrado en ${guild.name}. Saltando asignacion de roles (la sincronizacion de BD continua).`);
+  }
+  if (!rolFosil) {
+    console.warn(`⚠️ Rol "${ROLE_FOSIL}" no encontrado en ${guild.name}. Saltando asignacion de este rol.`);
   }
 
   await guild.members.fetch();
 
   const miembros = guild.members.cache;
 
-  console.log(`ℹ️ Procesando ${miembros.size} miembros...`);
-
-  for (const [id, member] of miembros) {
+  for (const [id, member] of miembros.filter(m => !m.user.bot)) {
     try {
-      if (!member.roles.cache.has(rolMiGente.id)) {
-        await member.roles.add(rolMiGente);
-        console.log(`✅ Rol 'Mi gente' asignado a ${member.user.tag}`);
+      if (rolMiGente && !member.roles.cache.has(rolMiGente.id)) {
+        await member.roles.add(rolMiGente).catch(err =>
+          console.warn(`⚠️ No se pudo asignar "${ROLE_MI_GENTE}" a ${member.user.tag}: ${err.message}`)
+        );
       }
-      if (!member.roles.cache.has(rolFosil.id)) {
-        await member.roles.add(rolFosil);
-        console.log(`✅ Rol 'Fósil' asignado a ${member.user.tag}`);
+      if (rolFosil && !member.roles.cache.has(rolFosil.id)) {
+        await member.roles.add(rolFosil).catch(err =>
+          console.warn(`⚠️ No se pudo asignar "${ROLE_FOSIL}" a ${member.user.tag}: ${err.message}`)
+        );
       }
 
-      const existe = await Level.findOne({
-        userId: member.id,
-        guildId: guild.id,
-      });
+      const existe = await Level.findOne({ userId: member.id, guildId: guild.id });
       if (!existe) {
         const nuevo = new Level({
           userId: member.id,
@@ -39,22 +39,14 @@ async function asignarRolesYBD(guild) {
           level: 1,
         });
         await nuevo.save();
-        console.log(
-          `💾 Usuario ${member.user.tag} agregado a la base de datos`
-        );
-      } else {
-        if (existe.username !== member.user.username) {
-          existe.username = member.user.username;
-          await existe.save();
-          console.log(`🔁 Nombre actualizado para ${member.user.tag}`);
-        }
+      } else if (existe.username !== member.user.username) {
+        existe.username = member.user.username;
+        await existe.save();
       }
     } catch (error) {
-      console.error(`❌ Error con ${member.user.tag}:`, error);
+      console.error(`❌ Error con ${member.user.tag}:`, error.message);
     }
   }
-
-  console.log("✅ Proceso finalizado");
 }
 
 module.exports = asignarRolesYBD;

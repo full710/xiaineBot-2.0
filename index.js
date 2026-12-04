@@ -1,33 +1,44 @@
-const { Client, Events, GatewayIntentBits, Collection } = require("discord.js");
+const { Client, Events, GatewayIntentBits, Collection, Partials } = require("discord.js");
 const mongoose = require("mongoose");
 const fs = require("fs");
 require("dotenv").config();
 
-const guildMessageWelcome = require("./events/guild/guildMessajeWelcome.js");
+const requiredEnvVars = ['TOKEN', 'MONGODB_URI'];
+const missing = requiredEnvVars.filter(v => !process.env[v]);
+if (missing.length) {
+  console.error(`❌ Faltan variables de entorno: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
+const guildMessageWelcome = require("./events/guild/guildMessageWelcome.js");
 const sendRules = require("./utils/notifications/sendRules.js");
 const checkNewVideo = require("./utils/notifications/youTubeNotification.js");
 const checkKickStreamAPI = require("./utils/notifications/kickNotification.js");
+const messageCreateHandler = require("./events/guild/messageCreate.js");
 const Level = require('./models/Levels.js');
-const rolEveryone = require('./script/rolEveryone.js')
+const ServerConfig = require('./models/ServerConfig.js');
+const rolEveryone = require('./script/rolEveryone.js');
+const { ROLE_MI_GENTE, ROLE_FOSIL } = require('./utils/constants.js');
+const { trackMessage, trackMemberJoin, trackMemberLeave, trackVoiceState } = require('./events/guild/activityTracker.js');
+const { startScheduler, stopScheduler } = require('./utils/scheduler/streamScheduler.js');
+const { syncCommandsToGuild } = require('./utils/commands/commandSync.js');
 
-// Conexión a MongoDB
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log("✅ Conectado a MongoDB"))
   .catch((err) => console.error("❌ Error al conectar a MongoDB", err));
 
-// Crear cliente Discord
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildVoiceStates,
   ],
 });
 
 client.commands = new Collection();
 
-// Cargar comandos slash
 const commandFiles = fs
   .readdirSync("./commands/utility")
   .filter((file) => file.endsWith(".js"));
@@ -43,29 +54,22 @@ for (const file of commandFiles) {
 
 console.log("Comandos slash registrados:", client.commands.map(cmd => cmd.data.name).join(", "));
 
-// Manejador unificado de interacciones
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (interaction.isChatInputCommand()) {
       const command = client.commands.get(interaction.commandName);
       if (!command) return;
-
-      // Ejecutar comando y manejar posibles errores
       await command.execute(interaction);
-      // Se asume que cada comando responde por sí solo (si no, habría que agregar chequeos similares)
     } else if (interaction.isButton()) {
       if (interaction.customId === "aceptar_reglas") {
         const member = interaction.member;
         const guild = interaction.guild;
 
-        const rolMiembro = guild.roles.cache.find(r => r.name === "🦖 Mi gente");
-        const rolNivel1 = guild.roles.cache.find(r => r.name === "☠️ Fósil");
+        const rolMiembro = guild.roles.cache.find(r => r.name === ROLE_MI_GENTE);
+        const rolNivel1 = guild.roles.cache.find(r => r.name === ROLE_FOSIL);
 
         if (rolMiembro && member.roles.cache.has(rolMiembro.id)) {
-          return interaction.reply({
-            content: "⚠️ Ya aceptaste las reglas.",
-            flags: 64,
-          });
+          return interaction.reply({ content: "⚠️ Ya aceptaste las reglas.", flags: 64 });
         }
 
         if (rolMiembro) await member.roles.add(rolMiembro);
@@ -75,108 +79,162 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         const userExist = await Level.findOne({ userId: member.id, guildId: guild.id });
         if (!userExist) {
-          const newUser = new Level({
-            userId: member.id,
-            guildId: guild.id,
-            level: 1,
-            xp: 1,
-          });
+          const newUser = new Level({ userId: member.id, guildId: guild.id, level: 1, xp: 1 });
           await newUser.save();
         }
 
         return interaction.reply({
-          content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **🦖 Mi genteo** y **☠️ Fósil**, y comenzás en el nivel 1 con 1 XP.",
-          flags:64,
+          content: "🙌 ¡Gracias por aceptar las reglas! Se te asignaron los roles **🦖 Mi gente** y **☠️ Fósil**, y comenzás en el nivel 1 con 1 XP.",
+          flags: 64,
         });
       }
     }
   } catch (err) {
     console.error("❌ Error en interactionCreate:", err);
-
-    // Si ya se respondió o se deferió, usar followUp, sino reply
     if (interaction.replied || interaction.deferred) {
-      try {
-        await interaction.followUp({
-          content: "❌ Ocurrió un error. Contactá a un admin.",
-          flags:64,
-        });
-      } catch (error) {
-        console.error("❌ Error al enviar followUp en catch:", error);
-      }
+      try { await interaction.followUp({ content: "❌ Ocurrió un error. Contactá a un admin.", flags: 64 }); } catch {}
     } else {
-      try {
-        await interaction.reply({
-          content: "❌ Ocurrió un error. Contactá a un admin.",
-          flags:64,
-        });
-      } catch (error) {
-        console.error("❌ Error al enviar reply en catch:", error);
+      try { await interaction.reply({ content: "❌ Ocurrió un error. Contactá a un admin.", flags: 64 }); } catch {}
+    }
+  }
+});
+
+async function ensureServerConfig(guild) {
+  let config = await ServerConfig.findOne({ guildId: guild.id });
+  if (!config) {
+    const isEnvGuild = guild.id === process.env.GUILD_ID;
+
+    const channels = {};
+    if (isEnvGuild) {
+      const envChannels = {
+        rules: process.env.CHANNEL_RULES,
+        welcome: process.env.CHANNEL_WELCOME,
+        notifications: process.env.CHANNEL_NOT,
+      };
+      for (const [key, chId] of Object.entries(envChannels)) {
+        if (chId && guild.channels.cache.has(chId)) {
+          channels[key] = chId;
+        } else if (chId) {
+          console.warn(`⚠️ Canal env ${key}=${chId} no pertenece a ${guild.name}, ignorado`);
+        }
       }
     }
-  }
-});
 
-// Evento Ready
+    config = new ServerConfig({
+      guildId: guild.id,
+      name: guild.name,
+      icon: guild.iconURL({ size: 128 }),
+      channels,
+      integrations: isEnvGuild ? {
+        youtubeChannelId: process.env.CHANNEL_YT_ID || null,
+        kickUsername: process.env.KICK_USERNAME || null,
+      } : {},
+      features: isEnvGuild ? {
+        youtube: !!process.env.CHANNEL_YT_ID,
+        kick: !!process.env.KICK_USERNAME,
+      } : {},
+    });
+    await config.save();
+    console.log(`📋 ServerConfig creado para: ${guild.name}`);
+  } else {
+    config.name = guild.name;
+    config.icon = guild.iconURL({ size: 128 });
+    config.active = true;
+    await config.save();
+  }
+  return config;
+}
+
 client.once(Events.ClientReady, async () => {
+  console.log(`✅ Bot conectado como ${client.user.tag}`);
+  console.log(`Guilds: ${client.guilds.cache.map(g => `${g.name} (${g.id})`).join(', ') || 'ninguno'}`);
 
-  try {
-    const guild = client.guilds.cache.get(process.env.GUILD_ID)
-    if (!guild) {
-      console.error('❌ Guild no encontrado');
-      return;
+  for (const [, guild] of client.guilds.cache) {
+    try {
+      const config = await ensureServerConfig(guild);
+
+      await syncCommandsToGuild(client, guild.id).catch(err => console.error(`❌ syncCommands ${guild.name}:`, err.message));
+
+      if (config.features?.rules && config.channels?.rules) {
+        await sendRules(client, config).catch(err => console.error(`❌ sendRules ${guild.name}:`, err.message));
+      }
+
+      await rolEveryone(guild).catch(err => console.error(`❌ rolEveryone ${guild.name}:`, err.message));
+    } catch (err) {
+      console.error(`❌ Error inicializando ${guild.name}:`, err.message);
     }
-
-    await rolEveryone(guild);
-    await sendRules(client);
-    await checkNewVideo(client);
-    await checkKickStreamAPI(client);
-  } catch (err) {
-    console.error("❌ Error en inicialización de funciones externas:", err);
   }
 
-  // Intervalos
-  setInterval(async () => {
-    try {
-      await checkNewVideo(client);
-    } catch (err) {
-      console.error("⛔ Error ejecutando checkNewVideo:", err);
-    }
-  }, 300 * 1000);
+  startScheduler(client);
+  await checkNewVideo(client).catch(() => {});
+  await checkKickStreamAPI(client).catch(() => {});
 
-  setInterval(async () => {
-    try {
-      await checkKickStreamAPI(client);
-    } catch (err) {
-      console.error("⛔ Error ejecutando checkKickStreamAPI:", err);
-    }
-  }, 300 * 1000);
+  setInterval(() => checkNewVideo(client).catch(() => {}), 300_000);
+  setInterval(() => checkKickStreamAPI(client).catch(() => {}), 300_000);
 });
 
-// Eventos adicionales
+client.on(Events.GuildCreate, async (guild) => {
+  console.log(`📥 Bot agregado a: ${guild.name} (${guild.id})`);
+  await ensureServerConfig(guild).catch(err => console.error(`❌ Error creando config para ${guild.name}:`, err.message));
+  await syncCommandsToGuild(client, guild.id).catch(err => console.error(`❌ Error registrando comandos en ${guild.name}:`, err.message));
+});
+
+client.on(Events.GuildDelete, async (guild) => {
+  console.log(`📤 Bot removido de: ${guild.name} (${guild.id})`);
+  await ServerConfig.findOneAndUpdate({ guildId: guild.id }, { $set: { active: false } }).catch(() => {});
+});
+
 client.on(Events.GuildMemberAdd, async (member) => {
-  try {
-    await guildMessageWelcome.execute(member);
-  } catch (err) {
-    console.error("❌ Error en guildMessageWelcome:", err);
-  }
+  try { await guildMessageWelcome.execute(member); } catch (err) { console.error("❌ Error en guildMessageWelcome:", err); }
+  trackMemberJoin(member).catch(() => {});
 });
 
-client.on("messageCreate", async (...args) => {
-  try {
-    await require("./events/guild/messageCreate")(...args);
-  } catch (err) {
-    console.error("❌ Error en messageCreate:", err);
-  }
+client.on("messageCreate", async (message) => {
+  try { await messageCreateHandler(message); } catch (err) { console.error("❌ Error en messageCreate:", err); }
+  trackMessage(message).catch(() => {});
 });
 
-// Login
+client.on(Events.GuildMemberRemove, async (member) => {
+  trackMemberLeave(member).catch(() => {});
+});
+
+client.on(Events.VoiceStateUpdate, (oldState, newState) => {
+  trackVoiceState(oldState, newState).catch(() => {});
+});
+
 client.login(process.env.TOKEN).catch(err => {
   console.error("❌ Error al iniciar sesión en Discord:", err);
 });
 
 const express = require('express');
+const path = require('path');
 const app = express();
-const PORT =  3000;
+const PORT = process.env.PORT || 3000;
 
-app.get('/', (req, res) => res.send('Bot activo'));
-app.listen(PORT, () => console.log(`Servidor web activo en el puerto ${PORT}`));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Guild-Id');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+app.use(express.json());
+app.use('/api', require('./dashboard/api')(client));
+app.use(express.static(path.join(__dirname, 'dashboard', 'public')));
+app.get('/health', (req, res) => res.send('Bot activo'));
+app.listen(PORT, () => console.log(`Dashboard activo en http://localhost:${PORT}`));
+
+const shutdown = async (signal) => {
+  console.log(`\n${signal} recibido. Cerrando...`);
+  stopScheduler();
+  client.destroy();
+  await mongoose.connection.close();
+  process.exit(0);
+};
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
