@@ -9,7 +9,7 @@ const ServerConfig = require('../models/ServerConfig');
 const rolesPorNivel = require('../utils/roles/rolesPorNivel');
 const { DEFAULT_IMAGES, invalidateCache } = require('../utils/images/imageRegistry');
 
-const BOT_PERMISSIONS = '303549504';
+const BOT_PERMISSIONS = '303549520';
 
 module.exports = (client) => {
   const router = express.Router();
