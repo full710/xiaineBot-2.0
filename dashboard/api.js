@@ -420,6 +420,95 @@ module.exports = (client) => {
     }
   });
 
+  router.post('/notifications/youtube/republish', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      const config = await ServerConfig.findOne({ guildId: r.guildId });
+      if (!config?.features?.youtube) return res.status(400).json({ error: 'YouTube no esta activado' });
+      const notifChannelId = config.channels?.notifications;
+      if (!notifChannelId) return res.status(400).json({ error: 'Canal de notificaciones no configurado' });
+      const doc = await LastVideo.findOne({ guildId: r.guildId });
+      if (!doc?.lastVideoId) return res.status(400).json({ error: 'No hay video guardado para republicar' });
+      const channel = await client.channels.fetch(notifChannelId).catch(() => null);
+      if (!channel) return res.status(400).json({ error: 'Canal de notificaciones no accesible' });
+      const { EmbedBuilder } = require('discord.js');
+      const t = config.notifTemplates || {};
+      const embedTitle = (t.ytTitle || '🎬 **{title}**').replace(/{title}/g, doc.lastVideoTitle || 'Sin titulo').replace(/{author}/g, doc.lastVideoAuthor || 'Canal');
+      const embedDesc = (t.ytDesc || 'Mira el nuevo contenido de **{author}**').replace(/{title}/g, doc.lastVideoTitle || 'Sin titulo').replace(/{author}/g, doc.lastVideoAuthor || 'Canal');
+      const mention = t.ytMention || '@everyone';
+      const embed = new EmbedBuilder()
+        .setColor('#FF0000')
+        .setTitle(embedTitle)
+        .setURL('https://www.youtube.com/watch?v=' + doc.lastVideoId)
+        .setDescription(embedDesc)
+        .setImage(doc.lastVideoThumbnail || 'https://img.youtube.com/vi/' + doc.lastVideoId + '/maxresdefault.jpg')
+        .setTimestamp(doc.lastVideoDate || new Date())
+        .setFooter({ text: 'XiaineBot - YouTube' });
+      await channel.send({ embeds: [embed], content: mention });
+      res.json({ ok: true, videoTitle: doc.lastVideoTitle });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/notifications/kick/republish', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      const config = await ServerConfig.findOne({ guildId: r.guildId });
+      if (!config?.features?.kick) return res.status(400).json({ error: 'Kick no esta activado' });
+      const username = config.integrations?.kickUsername;
+      if (!username) return res.status(400).json({ error: 'Kick username no configurado' });
+      const notifChannelId = config.channels?.notifications;
+      if (!notifChannelId) return res.status(400).json({ error: 'Canal de notificaciones no configurado' });
+      const channel = await client.channels.fetch(notifChannelId).catch(() => null);
+      if (!channel) return res.status(400).json({ error: 'Canal de notificaciones no accesible' });
+      const https = require('https');
+      const data = await new Promise((resolve, reject) => {
+        const opts = { hostname: 'kick.com', path: '/api/v2/channels/' + encodeURIComponent(username), headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } };
+        https.get(opts, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } }); }).on('error', reject);
+      });
+      const { EmbedBuilder } = require('discord.js');
+      const t = config.notifTemplates || {};
+      const isLive = data.livestream?.is_live === true;
+      if (isLive) {
+        const streamTitle = data.livestream.session_title || 'Sin titulo';
+        const liveTitle = (t.kickLiveTitle || '🔴 EN VIVO: {title}').replace(/{title}/g, streamTitle).replace(/{username}/g, data.user.username);
+        const liveDesc = (t.kickLiveDesc || '**{username}** esta transmitiendo en vivo. Unite ahora!').replace(/{title}/g, streamTitle).replace(/{username}/g, data.user.username);
+        const mention = t.kickMention || '@everyone';
+        const embed = new EmbedBuilder()
+          .setColor('#00FF00')
+          .setTitle(liveTitle)
+          .setURL('https://kick.com/' + username)
+          .setImage(data.banner_image?.url || null)
+          .setDescription(liveDesc)
+          .addFields(
+            { name: '👁️ Espectadores', value: String(data.livestream.viewer_count ?? 'Desconocido'), inline: true },
+            { name: '🎮 Categoria', value: data.recent_categories?.[0]?.name || 'Sin categoria', inline: true },
+            { name: '🔗 Link', value: '[Ver stream](https://kick.com/' + username + ')', inline: false }
+          )
+          .setTimestamp()
+          .setFooter({ text: 'XiaineBot - Kick' });
+        await channel.send({ content: mention, embeds: [embed] });
+        res.json({ ok: true, status: 'live', title: streamTitle });
+      } else {
+        const offTitle = (t.kickOfflineTitle || '⚫ El canal esta OFFLINE').replace(/{username}/g, data.user?.username || username);
+        const offDesc = (t.kickOfflineDesc || '**{username}** no esta transmitiendo en este momento.').replace(/{username}/g, data.user?.username || username);
+        const embed = new EmbedBuilder()
+          .setColor('#808080')
+          .setTitle(offTitle)
+          .setURL('https://kick.com/' + username)
+          .setDescription(offDesc)
+          .addFields({ name: '🔗 Canal', value: '[Visitar canal](https://kick.com/' + username + ')', inline: false })
+          .setTimestamp()
+          .setFooter({ text: 'XiaineBot - Kick' });
+        await channel.send({ embeds: [embed] });
+        res.json({ ok: true, status: 'offline' });
+      }
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // ══════════════════════════════════════
   //  CHANNELS & ROLES
   // ══════════════════════════════════════
