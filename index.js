@@ -72,14 +72,23 @@ client.on(Events.InteractionCreate, async (interaction) => {
           return interaction.reply({ content: "⚠️ Ya aceptaste las reglas.", flags: 64 });
         }
 
+        const botMe = guild.members.me;
+        const botHighest = botMe.roles.highest;
+        console.log(`🔧 Reglas: bot highest role = "${botHighest.name}" pos=${botHighest.position}, managed=${botHighest.managed}`);
+        if (rolMiembro) console.log(`🔧 Reglas: rolMiembro = "${rolMiembro.name}" id=${rolMiembro.id} pos=${rolMiembro.position} managed=${rolMiembro.managed}`);
+        if (rolNivel1) console.log(`🔧 Reglas: rolNivel1 = "${rolNivel1.name}" id=${rolNivel1.id} pos=${rolNivel1.position} managed=${rolNivel1.managed}`);
+        console.log(`🔧 Reglas: bot perms = admin:${botMe.permissions.has('Administrator')} manageRoles:${botMe.permissions.has('ManageRoles')}`);
+
         try {
           if (rolMiembro) await member.roles.add(rolMiembro);
           if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
             await member.roles.add(rolNivel1);
           }
         } catch (roleErr) {
+          console.error(`🔧 Reglas: fallo asignando rol, code=${roleErr.code}`);
           if (roleErr.code === 50013) {
             await fixRolePositions(guild);
+            await guild.members.fetch(client.user.id);
             if (rolMiembro) await member.roles.add(rolMiembro);
             if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
               await member.roles.add(rolNivel1);
