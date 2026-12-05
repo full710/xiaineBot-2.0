@@ -1201,7 +1201,8 @@
         '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="streams"' + (c.features?.streams !== false ? ' checked' : '') + '> Streams</label></div>' +
         '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="activity"' + (c.features?.activity !== false ? ' checked' : '') + '> Estadisticas</label></div>' +
         '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-features">Guardar funcionalidades</button></div></div>' +
-        '<div class="config-section"><h3>Comandos Slash</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Estado de los comandos registrados en Discord para este servidor.</p><div id="config-cmds-grid"><div class="loading">Cargando comandos...</div></div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="sync-cmds">Sincronizar comandos</button><button class="btn btn-ghost btn-sm" id="refresh-cmds">Actualizar</button></div></div>';
+        '<div class="config-section"><h3>Comandos Slash</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Estado de los comandos registrados en Discord para este servidor.</p><div id="config-cmds-grid"><div class="loading">Cargando comandos...</div></div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="sync-cmds">Sincronizar comandos</button><button class="btn btn-ghost btn-sm" id="refresh-cmds">Actualizar</button></div></div>' +
+        '<div class="config-section"><h3>Base de datos</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Registra todos los miembros del servidor en el sistema de niveles. Los miembros nuevos inician en nivel 1 con 0 XP.</p><div id="config-db-stats" style="margin-bottom:12px"><div class="loading">Cargando...</div></div><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="sync-members">Sincronizar miembros</button></div></div>';
 
       $('save-channels').onclick = async () => { const ch = {}; grid.querySelectorAll('[data-ch]').forEach(s => { ch[s.dataset.ch] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { channels: ch }); toast('Canales guardados'); } catch (e) { toast(e.message, 'error'); } };
       $('save-roles').onclick = async () => { const r = {}; grid.querySelectorAll('[data-role]').forEach(s => { r[s.dataset.role] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { roles: r }); toast('Roles guardados'); } catch (e) { toast(e.message, 'error'); } };
@@ -1211,6 +1212,16 @@
       loadConfigCommands();
       $('sync-cmds').onclick = async () => { try { $('sync-cmds').disabled = true; await api.post('/commands/sync'); toast('Comandos sincronizados'); loadConfigCommands(); } catch (e) { toast(e.message, 'error'); } finally { $('sync-cmds').disabled = false; } };
       $('refresh-cmds').onclick = () => loadConfigCommands();
+      loadConfigDbStats();
+      $('sync-members').onclick = async () => {
+        const btn = $('sync-members'); btn.disabled = true; btn.textContent = 'Sincronizando...';
+        try {
+          const r = await api.post('/members/sync');
+          toast(r.created + ' miembro(s) agregado(s), ' + r.updated + ' actualizado(s)');
+          loadConfigDbStats();
+        } catch (e) { toast(e.message, 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Sincronizar miembros'; }
+      };
     } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
   }
 
@@ -1230,6 +1241,19 @@
       if (data.error) html += '<div style="color:var(--yellow);font-size:13px;margin-top:8px">&#9888; ' + esc(data.error) + '</div>';
       container.innerHTML = html || '<div style="color:var(--text-dim);padding:6px">Sin comandos registrados</div>';
     } catch (e) { container.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  async function loadConfigDbStats() {
+    const el = $('config-db-stats');
+    if (!el) return;
+    try {
+      const s = await api.get('/members/stats');
+      const pct = s.totalMembers ? Math.round(s.totalRecords / s.totalMembers * 100) : 0;
+      const color = pct >= 100 ? 'var(--green)' : pct >= 50 ? 'var(--yellow)' : 'var(--red)';
+      el.innerHTML = '<div class="config-row"><span class="config-key">Registros en BD</span><span style="color:' + color + ';font-weight:700">' + s.totalRecords + '</span></div>' +
+        '<div class="config-row"><span class="config-key">Miembros en servidor</span><span class="config-val">' + (s.totalMembers ?? '---') + '</span></div>' +
+        '<div style="margin-top:6px;font-size:12px;color:var(--text-dim)">' + pct + '% de miembros registrados</div>';
+    } catch (e) { el.innerHTML = '<div style="color:var(--red);font-size:13px">Error: ' + esc(e.message) + '</div>'; }
   }
 
   // ── Servers ──

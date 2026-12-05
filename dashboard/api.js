@@ -281,6 +281,47 @@ module.exports = (client) => {
     }
   });
 
+  router.post('/members/sync', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      const { guildId, guild } = r;
+      if (!guild) return res.status(400).json({ error: 'Servidor no accesible' });
+      await guild.members.fetch();
+      const members = guild.members.cache.filter(m => !m.user.bot);
+      let created = 0, updated = 0, existing = 0;
+      for (const [, member] of members) {
+        const doc = await Level.findOne({ userId: member.id, guildId });
+        if (!doc) {
+          await Level.create({ userId: member.id, guildId, username: member.user.username, xp: 0, level: 1 });
+          created++;
+        } else {
+          if (doc.username !== member.user.username) { doc.username = member.user.username; await doc.save(); updated++; }
+          existing++;
+        }
+      }
+      const totalRecords = await Level.countDocuments({ guildId });
+      res.json({ ok: true, created, updated, existing, totalMembers: members.size, totalRecords });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.get('/members/stats', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      const { guildId, guild } = r;
+      const totalRecords = await Level.countDocuments({ guildId });
+      let totalMembers = null;
+      if (guild) {
+        await guild.members.fetch();
+        totalMembers = guild.members.cache.filter(m => !m.user.bot).size;
+      }
+      res.json({ totalRecords, totalMembers });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   router.get('/roles', (req, res) => res.json(rolesPorNivel));
 
   // ══════════════════════════════════════
