@@ -160,16 +160,26 @@ async function ensureServerConfig(guild) {
 async function fixRolePositions(guild) {
   if (!guild.members.me.permissions.has('ManageRoles')) return;
   const botHighest = guild.members.me.roles.highest.position;
+  console.log(`🔧 fixRolePositions ${guild.name}: bot highest position = ${botHighest}`);
   const managedNames = [ROLE_MI_GENTE, ROLE_FOSIL];
   try {
     const rolesPorNivelList = require('./utils/roles/rolesPorNivel');
     managedNames.push(...rolesPorNivelList.map(r => r.nombre));
   } catch {}
-  const toFix = guild.roles.cache.filter(r => managedNames.includes(r.name) && r.position >= botHighest);
-  if (toFix.size === 0) return;
+  const toFixArr = guild.roles.cache
+    .filter(r => managedNames.includes(r.name) && !r.managed && r.position >= botHighest)
+    .map(r => r)
+    .sort((a, b) => b.position - a.position);
+  if (toFixArr.length === 0) {
+    const allManaged = guild.roles.cache.filter(r => managedNames.includes(r.name));
+    console.log(`🔧 Nada que reposicionar. Roles del bot: ${allManaged.map(r => `${r.name}(pos:${r.position}, managed:${r.managed})`).join(', ')}`);
+    return;
+  }
   try {
-    await guild.roles.setPositions(toFix.map((r, i) => ({ id: r.id, position: Math.max(1, botHighest - 1 - i) })));
-    console.log(`✅ Roles reposicionados en ${guild.name}: ${toFix.map(r => r.name).join(', ')}`);
+    const positions = toFixArr.map((r, idx) => ({ id: r.id, position: Math.max(1, botHighest - 1 - idx) }));
+    console.log(`🔧 Reposicionando: ${positions.map(p => `${toFixArr.find(r=>r.id===p.id)?.name} -> pos ${p.position}`).join(', ')}`);
+    await guild.roles.setPositions(positions);
+    console.log(`✅ Roles reposicionados en ${guild.name}`);
   } catch (err) {
     console.error(`⚠️ No se pudieron reposicionar roles en ${guild.name}:`, err.message);
   }
