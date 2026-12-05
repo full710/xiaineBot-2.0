@@ -209,7 +209,7 @@ client.login(process.env.TOKEN).catch(err => {
 const express = require('express');
 const path = require('path');
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.SERVER_PORT || process.env.PORT || 3000;
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
@@ -227,7 +227,8 @@ app.use(express.json());
 app.use('/api', require('./dashboard/api')(client));
 app.use(express.static(path.join(__dirname, 'dashboard', 'public')));
 app.get('/health', (req, res) => res.send('Bot activo'));
-app.listen(PORT, () => console.log(`Dashboard activo en http://localhost:${PORT}`));
+app.get('/bot-info', (req, res) => res.json({ avatar: client.user?.displayAvatarURL({ size: 256 }) || null, name: client.user?.username || 'XiaineBot' }));
+app.listen(PORT, '0.0.0.0', () => console.log(`Dashboard activo en http://0.0.0.0:${PORT}`));
 
 const shutdown = async (signal) => {
   console.log(`\n${signal} recibido. Cerrando...`);

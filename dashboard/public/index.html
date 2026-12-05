@@ -314,7 +314,7 @@
     <p class="sub">Panel de administracion</p>
     <div class="login-field">
       <label>Servidor del bot</label>
-      <input class="login-input" type="url" id="login-server" placeholder="http://localhost:3000" value="http://localhost:3000" autocomplete="off">
+      <input class="login-input" type="url" id="login-server" placeholder="https://tu-dominio.apps.bot-hosting.cloud" value="" autocomplete="off">
     </div>
     <div class="login-field">
       <label>Usuario</label>
@@ -338,7 +338,7 @@
       <div class="logo"><img id="sidebar-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%231A1617'/%3E%3Ccircle cx='20' cy='16' r='7' fill='none' stroke='%23362F30' stroke-width='1'/%3E%3Cpath d='M8 32c0-7 5-11 12-11s12 4 12 11' fill='none' stroke='%23362F30' stroke-width='1'/%3E%3C/svg%3E" alt="Bot"></div>
       <span id="sidebar-bot-name">XiaineBot</span>
     </div>
-    <div class="server-picker">
+    <div class="server-picker" id="server-picker" style="display:none">
       <div class="server-picker-label">Servidor</div>
       <select class="server-select" id="server-select"></select>
     </div>
@@ -435,6 +435,7 @@
         <div class="toolbar">
           <button class="btn btn-primary" id="diag-run-btn">Ejecutar diagnostico</button>
           <button class="btn btn-ghost" id="diag-create-roles-btn" style="border-color:var(--green);color:var(--green)">Crear roles faltantes</button>
+          <button class="btn btn-ghost" id="diag-create-channels-btn" style="border-color:var(--blue);color:var(--blue)">Crear canales faltantes</button>
         </div>
         <div class="stats-grid" id="diag-summary"></div>
         <div id="diag-results" style="margin-top:16px"></div>
@@ -446,6 +447,9 @@
         <div class="page-header">
           <h2 class="page-title">Configuracion del Servidor</h2>
           <p class="page-desc">Canales para cada notificacion del bot, rol de alertas, integraciones con YouTube y Kick, y funcionalidades activas.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-success btn-sm" id="cfg-create-channels">Crear canales faltantes</button>
         </div>
         <div class="config-grid" id="config-grid"></div>
       </section>
@@ -684,6 +688,7 @@
     sel.innerHTML = connected.length === 0
       ? '<option value="">Sin servidores</option>'
       : connected.map(s => '<option value="' + s.guildId + '">' + esc(s.name) + '</option>').join('');
+    $('server-picker').style.display = connected.length > 1 ? '' : 'none';
   }
 
   function navigate(section) {
@@ -1395,6 +1400,21 @@
   }
 
   // ── Events ──
+  let serverDebounce = null;
+  $('login-server').addEventListener('input', () => {
+    clearTimeout(serverDebounce);
+    serverDebounce = setTimeout(async () => {
+      const base = $('login-server').value.trim().replace(/\/+$/, '');
+      try {
+        const r = await fetch((base || '') + '/bot-info');
+        if (r.ok) {
+          const info = await r.json();
+          if (info.avatar) $('login-avatar').src = info.avatar;
+          if (info.name) $('login-bot-name').textContent = info.name;
+        }
+      } catch {}
+    }, 600);
+  });
   $('login-btn').addEventListener('click', login);
   $('login-key').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
   $('logout-btn').addEventListener('click', logout);
@@ -1478,9 +1498,45 @@
     ]);
   });
 
+  async function createMissingChannels(onDone) {
+    try {
+      const data = await api.post('/channels/create-missing');
+      const created = data.results.filter(r => r.status === 'created').length;
+      toast(created > 0 ? created + ' canal(es) creado(s) y vinculado(s)' : 'Todos los canales ya existian', created > 0 ? 'success' : 'info');
+      if (onDone) onDone();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  $('diag-create-channels-btn').addEventListener('click', () => {
+    openModal('Crear canales faltantes', '<p style="color:var(--text-sec)">Se crearan automaticamente los canales de texto que el bot necesita y se vincularan a su funcion correspondiente.</p><p style="color:var(--text-dim);font-size:13px;margin-top:8px">Canales: reglas, bienvenida, notificaciones, streams y logs.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Crear canales', cls: 'btn-primary', fn: () => { closeModal(); createMissingChannels(loadDiagnostics); } },
+    ]);
+  });
+
+  $('cfg-create-channels').addEventListener('click', () => {
+    openModal('Crear canales faltantes', '<p style="color:var(--text-sec)">Se crearan automaticamente los canales de texto que el bot necesita y se vincularan a su funcion correspondiente.</p><p style="color:var(--text-dim);font-size:13px;margin-top:8px">Canales: reglas, bienvenida, notificaciones, streams y logs.</p>', [
+      { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
+      { label: 'Crear canales', cls: 'btn-primary', fn: () => { closeModal(); createMissingChannels(loadConfig); } },
+    ]);
+  });
+
   // ── Init ──
   const savedServer = sessionStorage.getItem('xb_server');
   if (savedServer) $('login-server').value = savedServer;
+
+  (async () => {
+    try {
+      const base = savedServer || '';
+      const r = await fetch(base + '/bot-info');
+      if (r.ok) {
+        const info = await r.json();
+        if (info.avatar) $('login-avatar').src = info.avatar;
+        if (info.name) $('login-bot-name').textContent = info.name;
+      }
+    } catch {}
+  })();
+
   const saved = sessionStorage.getItem('xb_token');
   if (saved) {
     api.token = saved;

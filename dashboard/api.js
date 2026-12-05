@@ -438,6 +438,67 @@ module.exports = (client) => {
     }
   });
 
+  const CHANNEL_DEFINITIONS = [
+    { key: 'rules', name: 'reglas', topic: 'Reglas del servidor' },
+    { key: 'welcome', name: 'bienvenida', topic: 'Mensajes de bienvenida' },
+    { key: 'notifications', name: 'notificaciones', topic: 'Notificaciones de YouTube y Kick' },
+    { key: 'streams', name: 'streams', topic: 'Avisos de streams programados' },
+    { key: 'logs', name: 'logs-bot', topic: 'Logs del bot' },
+  ];
+
+  router.post('/channels/create-missing', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      const { guildId, guild } = r;
+      if (!guild) return res.status(400).json({ error: 'Bot no conectado a este servidor' });
+      if (!guild.members.me.permissions.has('ManageChannels')) {
+        return res.status(403).json({ error: 'El bot no tiene permiso "Manage Channels"' });
+      }
+
+      const config = await ServerConfig.findOne({ guildId }) || new ServerConfig({ guildId });
+      const results = [];
+
+      let category = guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes('xiaine'));
+      if (!category) {
+        category = await guild.channels.create({ name: 'XiaineBot', type: 4, reason: 'Categoria creada desde el dashboard de XiaineBot' });
+        results.push({ key: '_category', name: 'XiaineBot', status: 'created' });
+      }
+
+      for (const def of CHANNEL_DEFINITIONS) {
+        const existingId = config.channels?.[def.key];
+        if (existingId && guild.channels.cache.has(existingId)) {
+          results.push({ key: def.key, name: def.name, status: 'exists', channelId: existingId });
+          continue;
+        }
+
+        const byName = guild.channels.cache.find(c => c.isTextBased() && !c.isThread() && c.name === def.name.replace(/^.+-/, '').trim());
+        if (byName) {
+          await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`channels.${def.key}`]: byName.id } }, { upsert: true });
+          results.push({ key: def.key, name: byName.name, status: 'linked', channelId: byName.id });
+          continue;
+        }
+
+        try {
+          const created = await guild.channels.create({
+            name: def.name,
+            type: 0,
+            topic: def.topic,
+            parent: category.id,
+            reason: 'Creado desde el dashboard de XiaineBot',
+          });
+          await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`channels.${def.key}`]: created.id } }, { upsert: true });
+          results.push({ key: def.key, name: def.name, status: 'created', channelId: created.id });
+        } catch (err) {
+          results.push({ key: def.key, name: def.name, status: 'error', error: err.message });
+        }
+      }
+
+      res.json({ results });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   router.get('/guild-roles', (req, res) => {
     try {
       const r = resolveGuild(req, res); if (!r) return;
