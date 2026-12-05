@@ -178,6 +178,24 @@ module.exports = (client) => {
     }
   });
 
+  router.post('/servers/:guildId/leave', async (req, res) => {
+    try {
+      const { guildId } = req.params;
+      const guild = client.guilds.cache.get(guildId);
+      if (guild) await guild.leave();
+      await ServerConfig.findOneAndDelete({ guildId });
+      await Level.deleteMany({ guildId });
+      await LastVideo.deleteMany({ guildId });
+      await StreamState.deleteMany({ guildId });
+      await ActivityStat.deleteMany({ guildId });
+      await ScheduledStream.deleteMany({ guildId });
+      await ImageConfig.deleteMany({ guildId });
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // ══════════════════════════════════════
   //  STATS
   // ══════════════════════════════════════
@@ -781,6 +799,46 @@ module.exports = (client) => {
       }
       stages.push(stage2);
 
+      // ── STAGE 2B: CHANNELS ──
+      const stageChannels = { name: 'Canales predeterminados', status: 'ok', details: [] };
+      if (!guild.members.me.permissions.has('ManageChannels')) {
+        stageChannels.status = 'error';
+        stageChannels.details.push({ channel: 'Permisos', action: 'no_permission', message: 'El bot no tiene permiso ManageChannels' });
+      } else {
+        const chConfig = await ServerConfig.findOne({ guildId }) || config;
+        let category = guild.channels.cache.find(c => c.type === 4 && c.name.toLowerCase().includes('xiaine'));
+        if (!category) {
+          try {
+            category = await guild.channels.create({ name: 'XiaineBot', type: 4, reason: 'Categoria para canales de XiaineBot' });
+          } catch (catErr) {
+            stageChannels.status = 'warning';
+            stageChannels.details.push({ channel: 'Categoria XiaineBot', action: 'error', error: catErr.message });
+          }
+        }
+        for (const def of CHANNEL_DEFINITIONS) {
+          const existingId = chConfig.channels?.[def.key];
+          if (existingId && guild.channels.cache.has(existingId)) {
+            stageChannels.details.push({ channel: def.name, action: 'exists', channelId: existingId });
+            continue;
+          }
+          const byName = guild.channels.cache.find(c => c.isTextBased() && !c.isThread() && c.name === def.name);
+          if (byName) {
+            await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`channels.${def.key}`]: byName.id } }, { upsert: true });
+            stageChannels.details.push({ channel: def.name, action: 'linked', channelId: byName.id });
+            continue;
+          }
+          try {
+            const created = await guild.channels.create({ name: def.name, type: 0, topic: def.topic, parent: category?.id, reason: 'Configuracion inicial de XiaineBot' });
+            await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`channels.${def.key}`]: created.id } }, { upsert: true });
+            stageChannels.details.push({ channel: def.name, action: 'created', channelId: created.id });
+          } catch (chErr) {
+            stageChannels.details.push({ channel: def.name, action: 'error', error: chErr.message });
+            stageChannels.status = 'error';
+          }
+        }
+      }
+      stages.push(stageChannels);
+
       // ── STAGE 3: USER DATABASE ──
       const stage3 = { name: 'Base de datos de usuarios', status: 'ok', details: [] };
       try {
@@ -942,6 +1000,12 @@ module.exports = (client) => {
         return !role;
       });
       preview.push({ stage: 'Roles', action: missingRoles.length > 0 ? `Crear ${missingRoles.length} rol(es) faltantes` : 'Todos los roles existen', pending: missingRoles.length > 0 });
+
+      const missingChannels = CHANNEL_DEFINITIONS.filter(def => {
+        const chId = config?.channels?.[def.key];
+        return !chId || !guild.channels.cache.has(chId);
+      });
+      preview.push({ stage: 'Canales', action: missingChannels.length > 0 ? `Crear ${missingChannels.length} canal(es) faltantes` : 'Todos los canales configurados', pending: missingChannels.length > 0 });
 
       const local = loadLocalCommands().filter(c => !c.error);
       const registered = await getRegisteredCommands(client, guildId);

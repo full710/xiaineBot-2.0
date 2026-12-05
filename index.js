@@ -72,20 +72,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
           return interaction.reply({ content: "⚠️ Ya aceptaste las reglas.", flags: 64 });
         }
 
-        const botMe = guild.members.me;
-        const botHighest = botMe.roles.highest;
-        console.log(`🔧 Reglas: bot highest role = "${botHighest.name}" pos=${botHighest.position}, managed=${botHighest.managed}`);
-        if (rolMiembro) console.log(`🔧 Reglas: rolMiembro = "${rolMiembro.name}" id=${rolMiembro.id} pos=${rolMiembro.position} managed=${rolMiembro.managed}`);
-        if (rolNivel1) console.log(`🔧 Reglas: rolNivel1 = "${rolNivel1.name}" id=${rolNivel1.id} pos=${rolNivel1.position} managed=${rolNivel1.managed}`);
-        console.log(`🔧 Reglas: bot perms = admin:${botMe.permissions.has('Administrator')} manageRoles:${botMe.permissions.has('ManageRoles')}`);
-
         try {
           if (rolMiembro) await member.roles.add(rolMiembro);
           if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
             await member.roles.add(rolNivel1);
           }
         } catch (roleErr) {
-          console.error(`🔧 Reglas: fallo asignando rol, code=${roleErr.code}`);
+          console.error(`⚠️ Error asignando rol (code=${roleErr.code}), reintentando...`);
           if (roleErr.code === 50013) {
             await fixRolePositions(guild);
             await guild.members.fetch(client.user.id);
@@ -169,7 +162,6 @@ async function ensureServerConfig(guild) {
 async function fixRolePositions(guild) {
   if (!guild.members.me.permissions.has('ManageRoles')) return;
   const botHighest = guild.members.me.roles.highest.position;
-  console.log(`🔧 fixRolePositions ${guild.name}: bot highest position = ${botHighest}`);
   const managedNames = [ROLE_MI_GENTE, ROLE_FOSIL];
   try {
     const rolesPorNivelList = require('./utils/roles/rolesPorNivel');
@@ -179,16 +171,10 @@ async function fixRolePositions(guild) {
     .filter(r => managedNames.includes(r.name) && !r.managed && r.position >= botHighest)
     .map(r => r)
     .sort((a, b) => b.position - a.position);
-  if (toFixArr.length === 0) {
-    const allManaged = guild.roles.cache.filter(r => managedNames.includes(r.name));
-    console.log(`🔧 Nada que reposicionar. Roles del bot: ${allManaged.map(r => `${r.name}(pos:${r.position}, managed:${r.managed})`).join(', ')}`);
-    return;
-  }
+  if (toFixArr.length === 0) return;
   try {
     const positions = toFixArr.map((r, idx) => ({ id: r.id, position: Math.max(1, botHighest - 1 - idx) }));
-    console.log(`🔧 Reposicionando: ${positions.map(p => `${toFixArr.find(r=>r.id===p.id)?.name} -> pos ${p.position}`).join(', ')}`);
     await guild.roles.setPositions(positions);
-    console.log(`✅ Roles reposicionados en ${guild.name}`);
   } catch (err) {
     console.error(`⚠️ No se pudieron reposicionar roles en ${guild.name}:`, err.message);
   }

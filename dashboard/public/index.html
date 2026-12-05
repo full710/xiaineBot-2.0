@@ -344,12 +344,13 @@
     </div>
     <nav>
       <div class="nav-item active" data-section="overview"><span class="nav-icon">&#9670;</span> Vista General</div>
+      <div class="nav-item" data-section="servers"><span class="nav-icon">&#9729;</span> Servidores</div>
       <div class="nav-label">Monitoreo y Datos</div>
       <div class="nav-item" data-section="activity"><span class="nav-icon">&#9733;</span> Estadisticas</div>
       <div class="nav-item" data-section="users"><span class="nav-icon">&#9673;</span> Usuarios</div>
-      <div class="nav-item" data-section="servers"><span class="nav-icon">&#9729;</span> Servidores</div>
       <div class="nav-item" data-section="diagnostics"><span class="nav-icon">&#9881;</span> Diagnostico</div>
       <div class="nav-label">Configuracion y Herramientas</div>
+      <div class="nav-item" data-section="setup"><span class="nav-icon">&#9889;</span> Config. Inicial</div>
       <div class="nav-item" data-section="config"><span class="nav-icon">&#9881;</span> Configuracion</div>
       <div class="nav-item" data-section="roles"><span class="nav-icon">&#11042;</span> Roles</div>
       <div class="nav-item" data-section="rules"><span class="nav-icon">&#128214;</span> Reglas</div>
@@ -357,8 +358,6 @@
       <div class="nav-item" data-section="notifications"><span class="nav-icon">&#9673;</span> Notificaciones</div>
       <div class="nav-item" data-section="streams"><span class="nav-icon">&#9654;</span> Streams</div>
       <div class="nav-item" data-section="messages"><span class="nav-icon">&#9655;</span> Mensajes</div>
-      <div class="nav-item" data-section="slashcmds"><span class="nav-icon">&#47;</span> Comandos</div>
-      <div class="nav-item" data-section="setup"><span class="nav-icon">&#9889;</span> Config. Inicial</div>
     </nav>
     <div class="sidebar-foot">
       <button id="logout-btn">Cerrar sesion</button>
@@ -520,18 +519,6 @@
           </div>
           <button class="btn btn-primary" id="msg-send-btn">Enviar mensaje</button>
         </div>
-      </section>
-
-      <section id="sec-slashcmds" hidden>
-        <div class="page-header">
-          <h2 class="page-title">Comandos Slash</h2>
-          <p class="page-desc">Comandos slash disponibles y su estado de registro. Podes forzar una sincronizacion si alguno no aparece en Discord.</p>
-        </div>
-        <div class="toolbar">
-          <button class="btn btn-primary" id="cmds-sync-btn">Sincronizar comandos</button>
-          <button class="btn btn-ghost" id="cmds-refresh-btn">Actualizar</button>
-        </div>
-        <div id="cmds-grid"></div>
       </section>
 
       <section id="sec-setup" hidden>
@@ -705,7 +692,7 @@
       return;
     }
 
-    const loaders = { overview: loadOverview, activity: loadActivity, users: loadUsers, roles: loadRoles, streams: loadStreams, notifications: loadNotifications, messages: loadMessages, images: loadImages, config: loadConfig, servers: loadServers, slashcmds: loadSlashCmds, setup: loadSetupPreview, rules: loadRulesEditor, diagnostics: loadDiagnostics };
+    const loaders = { overview: loadOverview, activity: loadActivity, users: loadUsers, roles: loadRoles, streams: loadStreams, notifications: loadNotifications, messages: loadMessages, images: loadImages, config: loadConfig, servers: loadServers, setup: loadSetupPreview, rules: loadRulesEditor, diagnostics: loadDiagnostics };
     if (loaders[section]) loaders[section]();
   }
 
@@ -1204,13 +1191,36 @@
         '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="kick"' + (c.features?.kick ? ' checked' : '') + '> Kick</label></div>' +
         '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="streams"' + (c.features?.streams !== false ? ' checked' : '') + '> Streams</label></div>' +
         '<div class="config-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-feat="activity"' + (c.features?.activity !== false ? ' checked' : '') + '> Estadisticas</label></div>' +
-        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-features">Guardar funcionalidades</button></div></div>';
+        '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="save-features">Guardar funcionalidades</button></div></div>' +
+        '<div class="config-section"><h3>Comandos Slash</h3><p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Estado de los comandos registrados en Discord para este servidor.</p><div id="config-cmds-grid"><div class="loading">Cargando comandos...</div></div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="sync-cmds">Sincronizar comandos</button><button class="btn btn-ghost btn-sm" id="refresh-cmds">Actualizar</button></div></div>';
 
       $('save-channels').onclick = async () => { const ch = {}; grid.querySelectorAll('[data-ch]').forEach(s => { ch[s.dataset.ch] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { channels: ch }); toast('Canales guardados'); } catch (e) { toast(e.message, 'error'); } };
       $('save-roles').onclick = async () => { const r = {}; grid.querySelectorAll('[data-role]').forEach(s => { r[s.dataset.role] = s.value || null; }); try { await api.put('/servers/' + api.guildId + '/config', { roles: r }); toast('Roles guardados'); } catch (e) { toast(e.message, 'error'); } };
       $('save-integrations').onclick = async () => { try { await api.put('/servers/' + api.guildId + '/config', { integrations: { youtubeChannelId: $('cfg-yt').value.trim() || null, kickUsername: $('cfg-kick').value.trim() || null } }); toast('Integraciones guardadas'); } catch (e) { toast(e.message, 'error'); } };
       $('save-features').onclick = async () => { const feat = {}; grid.querySelectorAll('[data-feat]').forEach(cb => { feat[cb.dataset.feat] = cb.checked; }); try { await api.put('/servers/' + api.guildId + '/config', { features: feat }); toast('Funcionalidades guardadas'); } catch (e) { toast(e.message, 'error'); } };
+
+      loadConfigCommands();
+      $('sync-cmds').onclick = async () => { try { $('sync-cmds').disabled = true; await api.post('/commands/sync'); toast('Comandos sincronizados'); loadConfigCommands(); } catch (e) { toast(e.message, 'error'); } finally { $('sync-cmds').disabled = false; } };
+      $('refresh-cmds').onclick = () => loadConfigCommands();
     } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
+  }
+
+  async function loadConfigCommands() {
+    const container = document.getElementById('config-cmds-grid');
+    if (!container) return;
+    container.innerHTML = '<div class="loading">Cargando comandos...</div>';
+    try {
+      const data = await api.get('/commands');
+      let html = '';
+      for (const cmd of data.commands) {
+        const icon = cmd.status === 'installed' ? '<span class="dot dot-green"></span>' : cmd.status === 'missing' ? '<span class="dot dot-red"></span>' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>';
+        const badge = cmd.type ? '<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-h);margin-left:6px">' + cmd.type + '</span>' : '';
+        const statusText = cmd.status === 'installed' ? 'Instalado' + badge : cmd.status === 'missing' ? 'No registrado' : 'Error: ' + (cmd.error || '');
+        html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">/' + esc(cmd.name) + '</span></div><div style="text-align:right"><span style="color:var(--text-sec);font-size:13px">' + esc(cmd.description || '') + '</span><div style="font-size:12px;color:var(--text-sec)">' + statusText + '</div></div></div>';
+      }
+      if (data.error) html += '<div style="color:var(--yellow);font-size:13px;margin-top:8px">&#9888; ' + esc(data.error) + '</div>';
+      container.innerHTML = html || '<div style="color:var(--text-dim);padding:6px">Sin comandos registrados</div>';
+    } catch (e) { container.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
   }
 
   // ── Servers ──
@@ -1232,12 +1242,14 @@
           (s.connected ? '<button class="btn btn-primary btn-sm" data-srv-config="' + s.guildId + '">Configurar</button>' : '') +
           '<button class="btn btn-ghost btn-sm" data-srv-detail="' + s.guildId + '">Detalles</button>' +
           (s.connected ? '<button class="btn btn-danger btn-sm" data-srv-deactivate="' + s.guildId + '">Desactivar</button>' : '') +
+          '<button class="btn btn-danger btn-sm" data-srv-leave="' + s.guildId + '" style="border-color:var(--red)">Quitar bot</button>' +
           '</div></div></div>';
       }).join('');
 
       grid.querySelectorAll('[data-srv-config]').forEach(b => b.onclick = () => { api.guildId = b.dataset.srvConfig; $('server-select').value = api.guildId; sessionStorage.setItem('xb_guild', api.guildId); msgChannelsLoaded = false; navigate('config'); });
       grid.querySelectorAll('[data-srv-detail]').forEach(b => b.onclick = () => showServerDetail(b.dataset.srvDetail));
       grid.querySelectorAll('[data-srv-deactivate]').forEach(b => b.onclick = () => { const srv = serversList.find(s => s.guildId === b.dataset.srvDeactivate); openModal('Desactivar servidor', '<p style="color:var(--text-sec)">Se desactivara la configuracion de <strong style="color:var(--text)">' + esc(srv?.name || b.dataset.srvDeactivate) + '</strong>. El bot seguira en el servidor pero no procesara eventos.</p>', [{ label: 'Cancelar', cls: 'btn-ghost', fn: closeModal }, { label: 'Desactivar', cls: 'btn-danger', fn: async () => { try { await api.del('/servers/' + b.dataset.srvDeactivate); closeModal(); toast('Servidor desactivado'); loadServers(); } catch (e) { toast(e.message, 'error'); } }}]); });
+      grid.querySelectorAll('[data-srv-leave]').forEach(b => b.onclick = () => { const srv = serversList.find(s => s.guildId === b.dataset.srvLeave); openModal('Quitar bot del servidor', '<p style="color:var(--text-sec)">El bot sera <strong style="color:var(--red)">removido</strong> de <strong style="color:var(--text)">' + esc(srv?.name || b.dataset.srvLeave) + '</strong> y se eliminaran todos los datos asociados (niveles, configuracion, etc).</p><p style="color:var(--red);font-size:13px;margin-top:8px">&#9888; Esta accion no se puede deshacer.</p>', [{ label: 'Cancelar', cls: 'btn-ghost', fn: closeModal }, { label: 'Quitar bot', cls: 'btn-danger', fn: async () => { try { await api.post('/servers/' + b.dataset.srvLeave + '/leave'); closeModal(); toast('Bot removido del servidor'); if (api.guildId === b.dataset.srvLeave) { api.guildId = null; sessionStorage.removeItem('xb_guild'); } loadServers(); } catch (e) { toast(e.message, 'error'); } }}]); });
     } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
   }
 
@@ -1248,25 +1260,6 @@
       const feats = Object.entries(s.features || {}).map(([k, v]) => '<span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;margin:2px;' + (v ? 'background:var(--green-soft);color:var(--green)' : 'background:var(--red-soft);color:var(--red)') + '">' + esc(k) + '</span>').join('');
       openModal(s.name || guildId, '<div style="margin-bottom:14px"><strong>Guild ID:</strong> <span style="font-family:monospace;color:var(--accent-h)">' + esc(guildId) + '</span></div><div style="margin-bottom:14px"><strong>Miembros:</strong> ' + (s.memberCount || 0) + '</div><div style="margin-bottom:14px"><strong>Estado:</strong> ' + (s.connected ? '<span style="color:var(--green)">Conectado</span>' : '<span style="color:var(--red)">Desconectado</span>') + '</div><div style="margin-bottom:14px"><strong>Canales:</strong></div>' + chNames + '<div style="margin-bottom:8px;margin-top:14px"><strong>Funcionalidades:</strong></div><div>' + feats + '</div><div style="margin-top:14px"><strong>YouTube:</strong> ' + esc(s.integrations?.youtubeChannelId || '---') + '</div><div><strong>Kick:</strong> ' + esc(s.integrations?.kickUsername || '---') + '</div>', [{ label: 'Cerrar', cls: 'btn-ghost', fn: closeModal }]);
     } catch (e) { toast(e.message, 'error'); }
-  }
-
-  // ── Slash Commands ──
-  async function loadSlashCmds() {
-    const grid = $('cmds-grid');
-    grid.innerHTML = '<div class="loading">Cargando comandos...</div>';
-    try {
-      const data = await api.get('/commands');
-      let html = '<div class="config-section"><h3>Comandos del Bot</h3>';
-      for (const cmd of data.commands) {
-        const icon = cmd.status === 'installed' ? '<span class="dot dot-green"></span>' : cmd.status === 'missing' ? '<span class="dot dot-red"></span>' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>';
-        const badge = cmd.type ? '<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-h);margin-left:6px">' + cmd.type + '</span>' : '';
-        const statusText = cmd.status === 'installed' ? 'Instalado' + badge : cmd.status === 'missing' ? 'No registrado' : 'Error: ' + (cmd.error || '');
-        html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">/' + esc(cmd.name) + '</span></div><div style="text-align:right"><span style="color:var(--text-sec);font-size:13px">' + esc(cmd.description || '') + '</span><div style="font-size:12px;color:var(--text-sec)">' + statusText + '</div></div></div>';
-      }
-      html += '</div>';
-      if (data.error) html += '<div style="color:var(--yellow);font-size:13px;margin-top:8px">&#9888; ' + esc(data.error) + '</div>';
-      grid.innerHTML = html;
-    } catch (e) { grid.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
   }
 
   // ── Setup Wizard ──
@@ -1304,6 +1297,10 @@
           if (d.check) {
             const icon = d.ok ? '<span class="dot dot-green"></span>' : '<span class="dot dot-red"></span>';
             html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">' + esc(d.check) + '</span></div><span style="color:var(--text-sec);font-size:13px">' + esc(d.detail || (d.ok ? 'OK' : 'Fallo')) + '</span></div>';
+          } else if (d.channel) {
+            const icon = d.action === 'created' ? '<span class="dot dot-green"></span>' : d.action === 'exists' ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)"></span>' : d.action === 'linked' ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 8px var(--yellow)"></span>' : '<span class="dot dot-red"></span>';
+            const label = d.action === 'created' ? 'Creado' : d.action === 'exists' ? 'Ya existia' : d.action === 'linked' ? 'Vinculado' : d.action === 'no_permission' ? 'Sin permisos' : 'Error: ' + (d.error || '');
+            html += '<div class="config-row"><div style="display:flex;align-items:center;gap:8px">' + icon + ' <span class="config-key">#' + esc(d.channel) + '</span></div><span style="color:var(--text-sec);font-size:13px">' + esc(label) + '</span></div>';
           } else if (d.role) {
             const icon = d.action === 'created' ? '<span class="dot dot-green"></span>' : d.action === 'exists' ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)"></span>' : '<span class="dot dot-red"></span>';
             const label = d.action === 'created' ? 'Creado' : d.action === 'exists' ? 'Ya existia' : d.action === 'no_permission' ? 'Sin permisos' : 'Error: ' + (d.error || '');
@@ -1466,16 +1463,8 @@
 
   $('srv-refresh-btn').addEventListener('click', loadServers);
 
-  $('cmds-sync-btn').addEventListener('click', async () => {
-    $('cmds-sync-btn').disabled = true;
-    try { const data = await api.post('/commands/sync'); const synced = data.results.filter(r => r.status === 'synced').length; toast(synced + ' comando(s) sincronizado(s)'); loadSlashCmds(); }
-    catch (e) { toast(e.message, 'error'); }
-    finally { $('cmds-sync-btn').disabled = false; }
-  });
-  $('cmds-refresh-btn').addEventListener('click', loadSlashCmds);
-
   $('setup-run-btn').addEventListener('click', () => {
-    openModal('Aplicar configuracion por defecto', '<p style="color:var(--text-sec)">Se ejecutara el proceso completo de configuracion inicial para este servidor:</p><ul style="color:var(--text-sec);font-size:14px;margin:12px 0;padding-left:20px"><li>Diagnostico de permisos</li><li>Creacion de roles faltantes</li><li>Registro de usuarios en base de datos</li><li>Publicacion de reglas</li><li>Verificacion de YouTube y Kick</li></ul><p style="color:var(--yellow);font-size:13px">&#9888; Los datos existentes NO se modificaran ni eliminaran.</p>', [
+    openModal('Aplicar configuracion por defecto', '<p style="color:var(--text-sec)">Se ejecutara el proceso completo de configuracion inicial para este servidor:</p><ul style="color:var(--text-sec);font-size:14px;margin:12px 0;padding-left:20px"><li>Diagnostico de permisos</li><li>Creacion de roles faltantes</li><li>Creacion de canales faltantes</li><li>Registro de usuarios en base de datos</li><li>Publicacion de reglas</li><li>Verificacion de YouTube y Kick</li></ul><p style="color:var(--yellow);font-size:13px">&#9888; Los datos existentes NO se modificaran ni eliminaran.</p>', [
       { label: 'Cancelar', cls: 'btn-ghost', fn: closeModal },
       { label: 'Ejecutar', cls: 'btn-primary', fn: () => { closeModal(); runSetup(); } },
     ]);
