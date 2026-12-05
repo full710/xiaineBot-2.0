@@ -72,9 +72,21 @@ client.on(Events.InteractionCreate, async (interaction) => {
           return interaction.reply({ content: "⚠️ Ya aceptaste las reglas.", flags: 64 });
         }
 
-        if (rolMiembro) await member.roles.add(rolMiembro);
-        if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
-          await member.roles.add(rolNivel1);
+        try {
+          if (rolMiembro) await member.roles.add(rolMiembro);
+          if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
+            await member.roles.add(rolNivel1);
+          }
+        } catch (roleErr) {
+          if (roleErr.code === 50013) {
+            await fixRolePositions(guild);
+            if (rolMiembro) await member.roles.add(rolMiembro);
+            if (rolNivel1 && !member.roles.cache.has(rolNivel1.id)) {
+              await member.roles.add(rolNivel1);
+            }
+          } else {
+            throw roleErr;
+          }
         }
 
         const userExist = await Level.findOne({ userId: member.id, guildId: guild.id });
@@ -145,6 +157,24 @@ async function ensureServerConfig(guild) {
   return config;
 }
 
+async function fixRolePositions(guild) {
+  if (!guild.members.me.permissions.has('ManageRoles')) return;
+  const botHighest = guild.members.me.roles.highest.position;
+  const managedNames = [ROLE_MI_GENTE, ROLE_FOSIL];
+  try {
+    const rolesPorNivelList = require('./utils/roles/rolesPorNivel');
+    managedNames.push(...rolesPorNivelList.map(r => r.nombre));
+  } catch {}
+  const toFix = guild.roles.cache.filter(r => managedNames.includes(r.name) && r.position >= botHighest);
+  if (toFix.size === 0) return;
+  try {
+    await guild.roles.setPositions(toFix.map((r, i) => ({ id: r.id, position: Math.max(1, botHighest - 1 - i) })));
+    console.log(`✅ Roles reposicionados en ${guild.name}: ${toFix.map(r => r.name).join(', ')}`);
+  } catch (err) {
+    console.error(`⚠️ No se pudieron reposicionar roles en ${guild.name}:`, err.message);
+  }
+}
+
 client.once(Events.ClientReady, async () => {
   console.log(`✅ Bot conectado como ${client.user.tag}`);
   console.log(`Guilds: ${client.guilds.cache.map(g => `${g.name} (${g.id})`).join(', ') || 'ninguno'}`);
@@ -160,6 +190,7 @@ client.once(Events.ClientReady, async () => {
       }
 
       await rolEveryone(guild).catch(err => console.error(`❌ rolEveryone ${guild.name}:`, err.message));
+      await fixRolePositions(guild).catch(err => console.error(`⚠️ fixRoles ${guild.name}:`, err.message));
     } catch (err) {
       console.error(`❌ Error inicializando ${guild.name}:`, err.message);
     }
@@ -177,6 +208,7 @@ client.on(Events.GuildCreate, async (guild) => {
   console.log(`📥 Bot agregado a: ${guild.name} (${guild.id})`);
   await ensureServerConfig(guild).catch(err => console.error(`❌ Error creando config para ${guild.name}:`, err.message));
   await syncCommandsToGuild(client, guild.id).catch(err => console.error(`❌ Error registrando comandos en ${guild.name}:`, err.message));
+  await fixRolePositions(guild).catch(() => {});
 });
 
 client.on(Events.GuildDelete, async (guild) => {
