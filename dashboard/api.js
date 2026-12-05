@@ -616,6 +616,9 @@ module.exports = (client) => {
       const mappings = config?.roleMappings || new Map();
       const results = [];
 
+      const botHighest = guild.members.me.roles.highest.position;
+      const createdRoles = [];
+
       for (const def of ROLE_DEFINITIONS) {
         const mapping = mappings.get(def.key);
         let existing = mapping?.roleId ? guild.roles.cache.get(mapping.roleId) : null;
@@ -632,11 +635,18 @@ module.exports = (client) => {
             color: def.color,
             reason: 'Creado automaticamente desde el dashboard de XiaineBot',
           });
+          createdRoles.push(created);
           await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`roleMappings.${def.key}`]: { roleId: created.id, displayName: def.defaultName } } });
           results.push({ key: def.key, name: def.defaultName, status: 'created', roleId: created.id });
         } catch (err) {
           results.push({ key: def.key, name: def.defaultName, status: 'error', error: err.message });
         }
+      }
+
+      if (createdRoles.length > 0) {
+        try {
+          await guild.roles.setPositions(createdRoles.map((r, i) => ({ id: r.id, position: Math.max(1, botHighest - 1 - i) })));
+        } catch {}
       }
 
       res.json({ results });
@@ -737,6 +747,9 @@ module.exports = (client) => {
       const stage2 = { name: 'Roles predeterminados', status: 'ok', details: [] };
       const mappings = config.roleMappings || new Map();
 
+      const setupBotHighest = guild.members.me.roles.highest.position;
+      const setupCreatedRoles = [];
+
       for (const def of ROLE_DEFINITIONS) {
         const mapping = mappings.get(def.key);
         let role = mapping?.roleId ? guild.roles.cache.get(mapping.roleId) : null;
@@ -748,6 +761,7 @@ module.exports = (client) => {
         } else if (guild.members.me.permissions.has('ManageRoles')) {
           try {
             const created = await guild.roles.create({ name: def.defaultName, color: def.color, reason: 'Configuracion inicial de XiaineBot' });
+            setupCreatedRoles.push(created);
             stage2.details.push({ role: def.defaultName, action: 'created', roleId: created.id });
             await ServerConfig.findOneAndUpdate({ guildId }, { $set: { [`roleMappings.${def.key}`]: { roleId: created.id, displayName: def.defaultName } } });
           } catch (err) {
@@ -758,6 +772,12 @@ module.exports = (client) => {
           stage2.details.push({ role: def.defaultName, action: 'no_permission' });
           stage2.status = 'error';
         }
+      }
+
+      if (setupCreatedRoles.length > 0) {
+        try {
+          await guild.roles.setPositions(setupCreatedRoles.map((r, i) => ({ id: r.id, position: Math.max(1, setupBotHighest - 1 - i) })));
+        } catch {}
       }
       stages.push(stage2);
 
