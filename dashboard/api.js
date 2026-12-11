@@ -673,7 +673,10 @@ module.exports = (client) => {
       const local = loadLocalCommands();
       const registered = await getRegisteredCommands(client, r.guildId);
       const status = getCommandStatus(local, registered);
-      res.json({ commands: status, registered, error: registered.error || null });
+      const localNames = local.map(c => c.name);
+      const allRegistered = [...registered.guild.map(c => ({ ...c, scope: 'guild' })), ...registered.global.map(c => ({ ...c, scope: 'global' }))];
+      const orphaned = allRegistered.filter(c => !localNames.includes(c.name));
+      res.json({ commands: status, registered, orphaned, error: registered.error || null });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -685,6 +688,23 @@ module.exports = (client) => {
       if (!r.guild) return res.status(400).json({ error: 'Bot no conectado a este servidor' });
       const results = await syncCommandsToGuild(client, r.guildId);
       res.json({ results });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.delete('/commands/:commandId', async (req, res) => {
+    try {
+      const r = resolveGuild(req, res); if (!r) return;
+      if (!r.guild) return res.status(400).json({ error: 'Bot no conectado a este servidor' });
+      const { commandId } = req.params;
+      const { scope } = req.query;
+      if (scope === 'global') {
+        await client.application.commands.delete(commandId);
+      } else {
+        await r.guild.commands.delete(commandId);
+      }
+      res.json({ ok: true });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
