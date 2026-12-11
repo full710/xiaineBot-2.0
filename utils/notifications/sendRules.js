@@ -44,9 +44,12 @@ module.exports = async (client, serverConfig) => {
 
   const row = new ActionRowBuilder().addComponents(buttonAcept);
 
-  await canalReglas.send({
+  const sent = await canalReglas.send({
     files: [attachment],
     embeds: [embed],
     components: [row],
   });
+
+  const ServerConfig = require('../../models/ServerConfig.js');
+  await ServerConfig.findOneAndUpdate({ guildId: serverConfig.guildId }, { $set: { rulesMessageId: sent.id } }).catch(() => {});
 };

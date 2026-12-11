@@ -1427,9 +1427,9 @@
       editor.innerHTML = html;
 
       $('rules-img-url').addEventListener('input', () => { const u = $('rules-img-url').value.trim(); if (u) $('rules-img-preview').src = u; });
-      $('save-rules-text').onclick = async () => { try { await api.put('/setup/rules', { text: $('rules-text').value }); toast('Texto de reglas guardado'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
+      $('save-rules-text').onclick = async () => { try { const r = await api.put('/setup/rules', { text: $('rules-text').value }); toast(r.messageUpdated ? 'Texto guardado y mensaje de reglas actualizado en Discord' : 'Texto guardado (el mensaje se actualizara al publicar reglas)'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
       $('reset-rules-text').onclick = () => { $('rules-text').value = data.defaultText; toast('Texto restaurado (guarda para aplicar)', 'info'); };
-      $('save-rules-img').onclick = async () => { try { await api.put('/setup/rules', { imageUrl: $('rules-img-url').value }); toast('Imagen de reglas guardada'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
+      $('save-rules-img').onclick = async () => { try { const r = await api.put('/setup/rules', { imageUrl: $('rules-img-url').value }); toast(r.messageUpdated ? 'Imagen guardada y mensaje de reglas actualizado en Discord' : 'Imagen guardada (el mensaje se actualizara al publicar reglas)'); loadRulesEditor(); } catch (e) { toast(e.message, 'error'); } };
       $('reset-rules-img').onclick = () => { $('rules-img-url').value = data.defaultImageUrl; $('rules-img-preview').src = data.defaultImageUrl; toast('Imagen restaurada (guarda para aplicar)', 'info'); };
     } catch (e) { editor.innerHTML = '<div class="loading">Error: ' + esc(e.message) + '</div>'; }
   }

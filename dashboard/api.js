@@ -1206,8 +1206,36 @@ module.exports = (client) => {
       if (text !== undefined) update.rulesText = text.trim() || null;
       if (imageUrl !== undefined) update.rulesImageUrl = imageUrl.trim() || null;
       if (Object.keys(update).length === 0) return res.status(400).json({ error: 'Nada que actualizar' });
-      await ServerConfig.findOneAndUpdate({ guildId: r.guildId }, { $set: update }, { upsert: true });
-      res.json({ ok: true });
+      const config = await ServerConfig.findOneAndUpdate({ guildId: r.guildId }, { $set: update }, { new: true, upsert: true });
+
+      let messageUpdated = false;
+      const rulesChId = config.channels?.rules;
+      if (rulesChId && r.guild) {
+        const rulesChannel = r.guild.channels.cache.get(rulesChId);
+        if (rulesChannel) {
+          let existingMsg = null;
+          if (config.rulesMessageId) {
+            existingMsg = await rulesChannel.messages.fetch(config.rulesMessageId).catch(() => null);
+          }
+          if (!existingMsg) {
+            const msgs = await rulesChannel.messages.fetch({ limit: 20 });
+            existingMsg = msgs.find(m => m.author.id === client.user.id && m.embeds.length > 0 && m.embeds[0].title?.includes('REGLAS'));
+            if (existingMsg) await ServerConfig.findOneAndUpdate({ guildId: r.guildId }, { $set: { rulesMessageId: existingMsg.id } });
+          }
+          if (existingMsg) {
+            const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
+            const finalText = config.rulesText || process.env.REGLAS || 'Reglas del servidor - Por configurar';
+            const defaultImg = require('../utils/images/imagesURL.js')['card-reglas'];
+            const imgUrl = config.rulesImageUrl || defaultImg;
+            const attachment = new AttachmentBuilder(imgUrl, { name: 'imagen_reglas.jpg' });
+            const embed = new EmbedBuilder().setImage('attachment://imagen_reglas.jpg').setTitle('📕 | REGLAS GENERALES').setColor(0x9d2c2d).setDescription(finalText);
+            await existingMsg.edit({ embeds: [embed], files: [attachment] });
+            messageUpdated = true;
+          }
+        }
+      }
+
+      res.json({ ok: true, messageUpdated });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
