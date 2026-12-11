@@ -194,6 +194,17 @@ client.once(Events.ClientReady, async () => {
   console.log(`✅ Bot conectado como ${client.user.tag}`);
   console.log(`Guilds: ${client.guilds.cache.map(g => `${g.name} (${g.id})`).join(', ') || 'ninguno'}`);
 
+  try {
+    const globalCmds = await client.application.commands.fetch();
+    if (globalCmds.size > 0) {
+      console.log(`🧹 Limpiando ${globalCmds.size} comando(s) global(es): ${globalCmds.map(c => c.name).join(', ')}`);
+      await client.application.commands.set([]);
+      console.log(`✅ Comandos globales eliminados`);
+    }
+  } catch (err) {
+    console.error(`⚠️ Error limpiando comandos globales:`, err.message);
+  }
+
   for (const [, guild] of client.guilds.cache) {
     try {
       const config = await ensureServerConfig(guild);
