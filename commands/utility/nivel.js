@@ -11,10 +11,12 @@ module.exports = {
     .setDescription("Muestra tu nivel actual"),
 
   async execute(interaction) {
+    console.log(`🔍 /nivel: userId=${interaction.user.id}, guildId=${interaction.guild.id}`);
     const user = await Levels.findOne({
       userId: interaction.user.id,
       guildId: interaction.guild.id,
     });
+    console.log(`🔍 /nivel: DB result =`, user ? `level=${user.level} xp=${user.xp}` : 'null (no encontrado)');
 
     if (!user) {
       return interaction.reply({
@@ -22,16 +24,17 @@ module.exports = {
         ephemeral: true,
       });
     }
-    user.username = interaction.user.username; // Actualiza el nombre
+    user.username = interaction.user.username;
     await user.save();
 
     const top = await getTopUsers(interaction.guild.id);
+    console.log(`🔍 /nivel: top users count = ${top.length}`);
     const neededXP = user.level * 100;
 
-    // Buscar el rango/rol del usuario según su nivel
     const rango = rolesPorNivel.find(
       (r) => user.level >= r.nivelMin && user.level <= r.nivelMax
     );
+    console.log(`🔍 /nivel: rango = ${rango ? rango.nombre : 'ninguno'}, imagenRol = ${rango?.imagen || 'null'}`);
 
     const datosUsuario = {
       nombre: interaction.user.displayName,
@@ -47,14 +50,20 @@ module.exports = {
       colorRol: rango?.color,
       nombreRol: rango?.nombre,
     };
+    console.log(`🔍 /nivel: datosUsuario =`, JSON.stringify(datosUsuario));
 
-    const imagen = await generateLevelCard(datosUsuario);
-    const archivoImagen = new AttachmentBuilder(imagen, {
-      name: "nivel.png",
-    });
-
-    return interaction.reply({
-      files: [archivoImagen],
-    });
+    try {
+      const imagen = await generateLevelCard(datosUsuario);
+      console.log(`🔍 /nivel: imagen generada, tamaño = ${imagen?.length || 0} bytes`);
+      const archivoImagen = new AttachmentBuilder(imagen, {
+        name: "nivel.png",
+      });
+      return interaction.reply({
+        files: [archivoImagen],
+      });
+    } catch (imgErr) {
+      console.error(`❌ /nivel: error generando imagen:`, imgErr);
+      return interaction.reply({ content: '❌ Error generando la tarjeta de nivel.', ephemeral: true });
+    }
   },
 };

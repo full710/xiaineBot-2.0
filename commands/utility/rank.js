@@ -22,9 +22,11 @@ module.exports = {
 
   async execute(interaction) {
     try {
+      console.log(`🔍 /rank: guildId=${interaction.guild.id}, user=${interaction.user.tag}`);
       await interaction.deferReply();
 
       const top = await getTopUsers(interaction.guild.id);
+      console.log(`🔍 /rank: top users = ${top.length}, primero = ${top[0] ? `${top[0].username} lvl${top[0].level}` : 'ninguno'}`);
       if (top.length === 0) {
         return interaction.editReply('❌ No hay usuarios con nivel todavía.');
       }
@@ -41,7 +43,8 @@ module.exports = {
                 size: 256,
               }),
             };
-          } catch {
+          } catch (fetchErr) {
+            console.log(`🔍 /rank: no se pudo fetch member ${user.userId}: ${fetchErr.message}`);
             return {
               ...user.toObject(),
               username: "Usuario desconocido",
@@ -50,12 +53,14 @@ module.exports = {
           }
         })
       );
+      console.log(`🔍 /rank: topWithNames listo, generando imagen...`);
 
       let imageBuffer;
       try {
         imageBuffer = await generateRankCard(topWithNames);
+        console.log(`🔍 /rank: imagen generada, tamaño = ${imageBuffer?.length || 0} bytes`);
       } catch (err) {
-        console.error("❌ Error generando imagen de ranking:", err);
+        console.error("❌ /rank: error generando imagen de ranking:", err);
       }
 
       if (!imageBuffer) {

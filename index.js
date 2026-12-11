@@ -57,9 +57,19 @@ console.log("Comandos slash registrados:", client.commands.map(cmd => cmd.data.n
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (interaction.isChatInputCommand()) {
+      console.log(`🔍 Slash command: /${interaction.commandName} por ${interaction.user.tag} en ${interaction.guild?.name || 'DM'} (guild: ${interaction.guildId})`);
       const command = client.commands.get(interaction.commandName);
-      if (!command) return;
-      await command.execute(interaction);
+      if (!command) {
+        console.log(`⚠️ Comando /${interaction.commandName} no encontrado en client.commands. Registrados: ${client.commands.map(c => c.data.name).join(', ')}`);
+        return;
+      }
+      try {
+        await command.execute(interaction);
+        console.log(`✅ /${interaction.commandName} ejecutado correctamente`);
+      } catch (cmdErr) {
+        console.error(`❌ Error ejecutando /${interaction.commandName}:`, cmdErr);
+        throw cmdErr;
+      }
     } else if (interaction.isButton()) {
       if (interaction.customId === "aceptar_reglas") {
         const member = interaction.member;
