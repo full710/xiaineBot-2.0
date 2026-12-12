@@ -51,5 +51,5 @@ module.exports = async (client, serverConfig) => {
   });
 
   const ServerConfig = require('../../models/ServerConfig.js');
-  await ServerConfig.findOneAndUpdate({ guildId: serverConfig.guildId }, { $set: { rulesMessageId: sent.id } }).catch(() => {});
+  await ServerConfig.findOneAndUpdate({ guildId: serverConfig.guildId }, { $set: { rulesMessageId: sent.id } }).catch(err => console.error('❌ sendRules: error guardando rulesMessageId:', err.message));
 };

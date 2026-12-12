@@ -388,7 +388,7 @@ module.exports = (client) => {
               doc.lastVideoDate = block.match(/<published>(.*?)<\/published>/)?.[1] ? new Date(block.match(/<published>(.*?)<\/published>/)[1]) : null;
               await doc.save();
             }
-          } catch {}
+          } catch (rssErr) { console.error('❌ Error enriqueciendo datos de video YT:', rssErr.message); }
         }
       }
 
@@ -814,7 +814,7 @@ module.exports = (client) => {
       if (createdRoles.length > 0) {
         try {
           await guild.roles.setPositions(createdRoles.map((r, i) => ({ id: r.id, position: Math.max(1, botHighest - 1 - i) })));
-        } catch {}
+        } catch (posErr) { console.error('❌ Error posicionando roles creados:', posErr.message); }
       }
 
       res.json({ results });
@@ -906,7 +906,7 @@ module.exports = (client) => {
 
       // Sync commands if missing
       if (missingCmds.length > 0) {
-        await syncCommandsToGuild(client, guildId).catch(() => {});
+        await syncCommandsToGuild(client, guildId).catch(err => console.error('❌ syncCommands en setup:', err.message));
         stage1.details.find(d => d.check === 'Comandos slash').detail = `Sincronizados ${local.length} comandos`;
         stage1.details.find(d => d.check === 'Comandos slash').ok = true;
       }
@@ -945,7 +945,7 @@ module.exports = (client) => {
       if (setupCreatedRoles.length > 0) {
         try {
           await guild.roles.setPositions(setupCreatedRoles.map((r, i) => ({ id: r.id, position: Math.max(1, setupBotHighest - 1 - i) })));
-        } catch {}
+        } catch (posErr) { console.error('❌ Error posicionando roles en setup:', posErr.message); }
       }
       stages.push(stage2);
 

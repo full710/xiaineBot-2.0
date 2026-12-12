@@ -176,7 +176,7 @@ async function fixRolePositions(guild) {
   try {
     const rolesPorNivelList = require('./utils/roles/rolesPorNivel');
     managedNames.push(...rolesPorNivelList.map(r => r.nombre));
-  } catch {}
+  } catch (err) { console.error('❌ fixRolePositions: error cargando rolesPorNivel:', err.message); }
   const toFixArr = guild.roles.cache
     .filter(r => managedNames.includes(r.name) && !r.managed && r.position >= botHighest)
     .map(r => r)
@@ -223,41 +223,41 @@ client.once(Events.ClientReady, async () => {
   }
 
   startScheduler(client);
-  await checkNewVideo(client).catch(() => {});
-  await checkKickStreamAPI(client).catch(() => {});
+  await checkNewVideo(client).catch(err => console.error('❌ checkNewVideo inicial:', err.message));
+  await checkKickStreamAPI(client).catch(err => console.error('❌ checkKickStreamAPI inicial:', err.message));
 
-  setInterval(() => checkNewVideo(client).catch(() => {}), 300_000);
-  setInterval(() => checkKickStreamAPI(client).catch(() => {}), 300_000);
+  setInterval(() => checkNewVideo(client).catch(err => console.error('❌ checkNewVideo intervalo:', err.message)), 300_000);
+  setInterval(() => checkKickStreamAPI(client).catch(err => console.error('❌ checkKickStreamAPI intervalo:', err.message)), 300_000);
 });
 
 client.on(Events.GuildCreate, async (guild) => {
   console.log(`📥 Bot agregado a: ${guild.name} (${guild.id})`);
   await ensureServerConfig(guild).catch(err => console.error(`❌ Error creando config para ${guild.name}:`, err.message));
   await syncCommandsToGuild(client, guild.id).catch(err => console.error(`❌ Error registrando comandos en ${guild.name}:`, err.message));
-  await fixRolePositions(guild).catch(() => {});
+  await fixRolePositions(guild).catch(err => console.error(`⚠️ fixRoles ${guild.name}:`, err.message));
 });
 
 client.on(Events.GuildDelete, async (guild) => {
   console.log(`📤 Bot removido de: ${guild.name} (${guild.id})`);
-  await ServerConfig.findOneAndUpdate({ guildId: guild.id }, { $set: { active: false } }).catch(() => {});
+  await ServerConfig.findOneAndUpdate({ guildId: guild.id }, { $set: { active: false } }).catch(err => console.error(`❌ Error desactivando config de ${guild.name}:`, err.message));
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
   try { await guildMessageWelcome.execute(member); } catch (err) { console.error("❌ Error en guildMessageWelcome:", err); }
-  trackMemberJoin(member).catch(() => {});
+  trackMemberJoin(member).catch(err => console.error('❌ trackMemberJoin:', err.message));
 });
 
 client.on("messageCreate", async (message) => {
   try { await messageCreateHandler(message); } catch (err) { console.error("❌ Error en messageCreate:", err); }
-  trackMessage(message).catch(() => {});
+  trackMessage(message).catch(err => console.error('❌ trackMessage:', err.message));
 });
 
 client.on(Events.GuildMemberRemove, async (member) => {
-  trackMemberLeave(member).catch(() => {});
+  trackMemberLeave(member).catch(err => console.error('❌ trackMemberLeave:', err.message));
 });
 
 client.on(Events.VoiceStateUpdate, (oldState, newState) => {
-  trackVoiceState(oldState, newState).catch(() => {});
+  trackVoiceState(oldState, newState).catch(err => console.error('❌ trackVoiceState:', err.message));
 });
 
 client.login(process.env.TOKEN).catch(err => {
@@ -297,3 +297,7 @@ const shutdown = async (signal) => {
 };
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('unhandledRejection', (err) => console.error('❌ [UNHANDLED REJECTION]', err));
+process.on('uncaughtException', (err) => { console.error('❌ [UNCAUGHT EXCEPTION]', err); process.exit(1); });
+client.on('error', (err) => console.error('❌ [DISCORD CLIENT ERROR]', err));
+client.on('warn', (msg) => console.warn('⚠️ [DISCORD WARN]', msg));
