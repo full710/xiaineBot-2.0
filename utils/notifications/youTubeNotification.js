@@ -3,7 +3,7 @@ const { EmbedBuilder } = require("discord.js");
 const LastVideo = require("../../models/LastVideo.js");
 const ServerConfig = require("../../models/ServerConfig.js");
 
-function fetchYouTubeRSS(channelId) {
+function fetchYouTubeRSSOnce(channelId) {
   return new Promise((resolve, reject) => {
     const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
     https.get(url, (res) => {
@@ -33,6 +33,22 @@ function fetchYouTubeRSS(channelId) {
       });
     }).on("error", reject);
   });
+}
+
+async function fetchYouTubeRSS(channelId, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fetchYouTubeRSSOnce(channelId);
+    } catch (err) {
+      if (i < retries - 1 && /status (5\d\d|429)/.test(err.message)) {
+        const delay = (i + 1) * 5000;
+        console.log(`⏳ YouTube RSS reintento ${i + 1}/${retries - 1} en ${delay / 1000}s (${err.message})`);
+        await new Promise(r => setTimeout(r, delay));
+      } else {
+        throw err;
+      }
+    }
+  }
 }
 
 async function checkNewVideo(client, serverConfig) {
